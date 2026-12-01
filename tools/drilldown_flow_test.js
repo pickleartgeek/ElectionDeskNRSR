@@ -1,0 +1,20 @@
+const {chromium}=require('playwright');const SP=process.cwd();
+(async()=>{const b=await chromium.launch();const pg=await (await b.newContext({viewport:{width:1500,height:900}})).newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
+await pg.route(/fonts\.|wikipedia|wikidata|overpass/,r=>r.abort());
+await pg.goto('file://'+SP+'/site/desk/index.html');await pg.waitForTimeout(4500);
+const st=async(l)=>console.log(l.padEnd(34),await pg.evaluate(()=>{const s=window.__ED_STATE.state,G=window.__ED_UTILS.GEO;const nm=s.selection.level==='national'?'SK':s.selection.level==='region'?(G.regions[s.selection.code]||{}).name:s.selection.level==='district'?(G.districts[s.selection.code]||{}).name:(G.municipalities[s.selection.code]||{}).name;return s.selection.level+':'+nm+' | mode='+s.mapMode+' | seg='+[...document.querySelectorAll('#mapModeSeg button.active')].map(x=>x.dataset.mode)+' | crumbs='+document.getElementById('breadcrumb').textContent.replace(/\s+/g,' ').trim();}));
+const box=await (await pg.$('#mapCanvas')).boundingBox();const clk=async(fx,fy)=>{await pg.mouse.click(box.x+box.width*fx,box.y+box.height*fy);await pg.waitForTimeout(900);};
+await pg.click('#mapModeSeg button[data-mode="regions"]');await pg.waitForTimeout(500);await st('start (Kraje)');
+await clk(.45,.35);await st('click1 in Kraje');
+await clk(.5,.5);await st('click2 (Okresy mode)');
+await clk(.5,.5);await st('click3 same spot (Obce)');
+await clk(.6,.45);await st('click4 elsewhere');
+await clk(.3,.6);await st('click5 far elsewhere');
+await pg.click('#breadcrumb .crumb[data-level="national"]');await pg.waitForTimeout(900);await st('crumb Slovensko');
+await clk(.5,.45);await st('click in Obce w/ national');
+await pg.click('#mapModeSeg button[data-mode="regions"]');await pg.waitForTimeout(600);await st('switch to Kraje w/ muni sel');
+await clk(.7,.4);await st('click in Kraje');
+for(let i=0;i<3;i++){await pg.keyboard.press('Escape');await pg.waitForTimeout(700);await st('Escape '+(i+1));}
+await pg.fill('#searchInput','Nitra').catch(()=>{});await pg.waitForTimeout(500);await pg.keyboard.press('ArrowDown').catch(()=>{});
+await pg.click('#mapModeSeg button[data-mode="regions"]');await pg.waitForTimeout(400);await clk(.2,.7);await st('Kraje click');await pg.click('#mapModeSeg button[data-mode="demo"]');await pg.waitForTimeout(700);await st('Demografia mode');await clk(.6,.5);await st('click in Demografia');
+console.log(errs.join('\n')||'no errors');await b.close();})();

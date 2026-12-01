@@ -1,0 +1,12 @@
+const {chromium}=require('playwright');const SP=process.cwd();
+(async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:1500,height:900}});const pg=await ctx.newPage();
+await pg.route(/fonts\.|wikipedia|wikidata|overpass/,r=>r.abort());
+await pg.goto('file://'+SP+'/site/desk/index.html');await pg.waitForTimeout(12000);
+const cdp=await ctx.newCDPSession(pg);await cdp.send('Performance.enable');const g=(m,n)=>m.metrics.find(x=>x.name===n).value;
+const idle=async(l)=>{const a=await cdp.send('Performance.getMetrics');await pg.waitForTimeout(4000);const c=await cdp.send('Performance.getMetrics');console.log(l,'task ms/4s',Math.round((g(c,'TaskDuration')-g(a,'TaskDuration'))*1000),'script',Math.round((g(c,'ScriptDuration')-g(a,'ScriptDuration'))*1000),'restyle',g(c,'RecalcStyleCount')-g(a,'RecalcStyleCount'))};
+await idle('explorer idle (12s)');
+await pg.click('#tabSimulator');await pg.waitForTimeout(1000);await idle('simulator idle');
+await pg.click('#btnStart');await pg.waitForFunction(()=>window.__ED_STATE.state.sim.playbackState==='finished',{timeout:200000});await pg.waitForTimeout(9000);
+await idle('after finish');
+console.log(await pg.evaluate(()=>document.getAnimations().filter(a=>a.playState==='running').map(a=>(a.animationName||'')+' '+((a.effect.target.id)||a.effect.target.className&&a.effect.target.className.baseVal||a.effect.target.className))));
+await b.close();})();

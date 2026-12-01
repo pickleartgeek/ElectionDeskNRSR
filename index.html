@@ -8,7 +8,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23fff'/%3E%3Ctext x='32' y='30' text-anchor='middle' font-family='Impact,Arial Narrow,sans-serif' font-weight='900' font-size='30' fill='%2338B6FF'%3EE%3C/text%3E%3Ctext x='32' y='57' text-anchor='middle' font-family='Impact,Arial Narrow,sans-serif' font-weight='900' font-size='30' fill='%23FF3131'%3ED%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/landing.css">
 </head>
 <body>
@@ -19,8 +19,8 @@
 </div>
 
 <header class="nav" id="nav">
-  <a class="wm" href="#top" aria-label="Election Desk NRSR">
-    <span class="wm-top">Election</span><span class="wm-bot"><b>Desk</b><i>NRSR</i></span>
+  <a class="wm" href="#top">
+    <span class="wm-top">Election </span><span class="wm-bot"><b>Desk</b><i>NRSR</i></span>
   </a>
   <nav>
     <a href="#polls" data-sk="Prieskumy" data-en="Polls">Prieskumy</a>
@@ -44,7 +44,6 @@
   </div>
   <div class="hero-in">
     <div class="hero-copy">
-      <span class="pill"><i></i><span data-sk="NRSR 2027 · voľby najneskôr 28. 9. 2027" data-en="NRSR 2027 · election by 28 Sep 2027">NRSR 2027 · voľby najneskôr 28. 9. 2027</span></span>
       <h1>
         <span class="l1" data-sk="Slovensko," data-en="Slovakia,">Slovensko,</span>
         <span class="l2" data-sk="obec" data-en="municipality">obec</span>
@@ -66,7 +65,7 @@
     </div>
     <div class="hero-map" id="heroMap">
       <img src="assets/hero-map.webp" alt="Map of Slovak municipalities coloured by 2023 winner" width="1050" height="600">
-      <div class="scan" aria-hidden="true"></div>
+      <img class="scan" src="assets/hero-map.webp" alt="" aria-hidden="true" width="1050" height="600">
       <div class="chip c1"><i style="background:#E31E3A"></i><span data-sk="Víťaz 2023" data-en="2023 winner">Víťaz 2023</span><b id="chipWin">SMER-SD</b></div>
       <div class="chip c2"><b>2 927</b><span data-sk="obcí na mape" data-en="municipalities">obcí na mape</span></div>
       <div class="chip c3"><b>150</b><span data-sk="kresiel · D’Hondt" data-en="seats · D’Hondt">kresiel · D’Hondt</span></div>
@@ -78,7 +77,6 @@
 <section class="polls" id="polls">
   <div class="wrap">
     <div class="sec-head light">
-      <span class="kick" data-sk="PRIESKUMY NAŽIVO" data-en="LIVE POLLS">PRIESKUMY NAŽIVO</span>
       <h2 data-sk="Kde sú strany dnes" data-en="Where the parties stand today">Kde sú strany dnes</h2>
       <p id="pollMeta" data-sk="Načítavam z Wikipédie…" data-en="Loading from Wikipedia…">Načítavam z Wikipédie…</p>
     </div>
@@ -105,7 +103,6 @@
 <section class="inside" id="inside">
   <div class="wrap">
     <div class="sec-head">
-      <span class="kick" data-sk="ČO JE VNÚTRI" data-en="WHAT’S INSIDE">ČO JE VNÚTRI</span>
       <h2 data-sk="Jedna obrazovka. Celé Slovensko." data-en="One screen. All of Slovakia.">Jedna obrazovka. Celé Slovensko.</h2>
     </div>
 
@@ -155,7 +152,6 @@
 <section class="maps" id="maps">
   <div class="wrap">
     <div class="sec-head">
-      <span class="kick" data-sk="MAPY STRÁN" data-en="PARTY MAPS">MAPY STRÁN</span>
       <h2 data-sk="Kde ktorá strana vyhráva hlasy" data-en="Where each party wins its votes">Kde ktorá strana vyhráva hlasy</h2>
       <p data-sk="Výsledky NRSR 2023 — tmavšia farba znamená vyšší podiel v obci." data-en="NRSR 2023 results — darker means a higher share in the municipality.">Výsledky NRSR 2023 — tmavšia farba znamená vyšší podiel v obci.</p>
     </div>
@@ -168,9 +164,9 @@
 <!-- ===================== ABOUT ===================== -->
 <section class="about" id="about">
   <div class="wrap about-grid">
-    <div><h4 data-sk="Dáta" data-en="Data">Dáta</h4><p data-sk="Výsledky voleb: Štatistický úrad SR. Hranice obcí: ÚGKK SR (ZBGIS). Sčítanie 2021: ŠÚ SR (vek, pohlavie, vyznanie)." data-en="Election results: Statistical Office of the SR. Municipal boundaries: ÚGKK SR (ZBGIS). Census 2021: ŠÚ SR (age, sex, religion).">Výsledky voleb: Štatistický úrad SR. Hranice obcí: ÚGKK SR (ZBGIS). Sčítanie 2021: ŠÚ SR (vek, pohlavie, vyznanie).</p></div>
-    <div><h4 data-sk="Naživo" data-en="Live">Naživo</h4><p data-sk="Prieskumy sa čítajú priamo z tabuľky na Wikipédii; logá a fotografie tiež. Cesty pochádzajú z OpenStreetMap." data-en="Polls are read straight from Wikipedia’s table; so are logos and photos. Roads come from OpenStreetMap.">Prieskumy sa čítajú priamo z tabuľky na Wikipédii; logá a fotografie tiež. Cesty pochádzajú z OpenStreetMap.</p></div>
-    <div><h4 data-sk="Poctivo" data-en="Honestly">Poctivo</h4><p data-sk="Simulátor a analýzy sú ilustratívne modely, nie predpovede. Žiadny model nenahradí hlasy voličov." data-en="The simulator and analyses are illustrative models, not forecasts. No model replaces voters.">Simulátor a analýzy sú ilustratívne modely, nie predpovede. Žiadny model nenahradí hlasy voličov.</p></div>
+    <div><h3 data-sk="Dáta" data-en="Data">Dáta</h3><p data-sk="Výsledky voleb: Štatistický úrad SR. Hranice obcí: ÚGKK SR (ZBGIS). Sčítanie 2021: ŠÚ SR (vek, pohlavie, vyznanie)." data-en="Election results: Statistical Office of the SR. Municipal boundaries: ÚGKK SR (ZBGIS). Census 2021: ŠÚ SR (age, sex, religion).">Výsledky voleb: Štatistický úrad SR. Hranice obcí: ÚGKK SR (ZBGIS). Sčítanie 2021: ŠÚ SR (vek, pohlavie, vyznanie).</p></div>
+    <div><h3 data-sk="Naživo" data-en="Live">Naživo</h3><p data-sk="Prieskumy sa čítajú priamo z tabuľky na Wikipédii; logá a fotografie tiež. Cesty pochádzajú z OpenStreetMap." data-en="Polls are read straight from Wikipedia’s table; so are logos and photos. Roads come from OpenStreetMap.">Prieskumy sa čítajú priamo z tabuľky na Wikipédii; logá a fotografie tiež. Cesty pochádzajú z OpenStreetMap.</p></div>
+    <div><h3 data-sk="Poctivo" data-en="Honestly">Poctivo</h3><p data-sk="Simulátor a analýzy sú ilustratívne modely, nie predpovede. Žiadny model nenahradí hlasy voličov." data-en="The simulator and analyses are illustrative models, not forecasts. No model replaces voters.">Simulátor a analýzy sú ilustratívne modely, nie predpovede. Žiadny model nenahradí hlasy voličov.</p></div>
   </div>
 </section>
 

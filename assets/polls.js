@@ -110,13 +110,15 @@ let mem = null;
 function readCache(){
   try{ const c = JSON.parse(localStorage.getItem(CK) || 'null'); return c && c.rows ? c : null; }catch(e){ return null; }
 }
+const fx = (u, o) => { const c = new AbortController(), t = setTimeout(() => c.abort(), 15000); return fetch(u, Object.assign({ signal: c.signal }, o || {})).finally(() => clearTimeout(t)); }; // every network call gets a 15 s ceiling
+const escH = (x) => String(x == null ? '' : x).replace(/[&<>"']/g, ch => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[ch]));
 async function load(opts){
   opts = opts || {};
   if(mem && !opts.force) return mem;
   const c = readCache();
   if(c && !opts.force && (Date.now() - c.fetched) < TTL){ return mem = Object.assign({ source:'cache' }, c); }
   try{
-    const r = await fetch(API);
+    const r = await fx(API);
     if(!r.ok) throw new Error('HTTP ' + r.status);
     const j = await r.json();
     const html = j && j.parse && j.parse.text;
@@ -281,7 +283,7 @@ function mountTracker(el, o){
     const cur = valuesAt(T, st.cursor == null ? T.lastT : st.cursor).v;
     T.order.slice().sort((a, b) => (cur[b] || 0) - (cur[a] || 0)).forEach(s => {
       const c = document.createElement('span'); c.className = 'edtk-chip' + (st.vis.has(s) ? '' : ' off'); c.dataset.s = s;
-      c.innerHTML = `<i style="background:${o.colorOf(s)}"></i>${o.nameOf(s)} <b>${cur[s] != null ? cur[s].toFixed(1) : '–'}</b>`;
+      c.innerHTML = `<i style="background:${o.colorOf(s)}"></i>${escH(o.nameOf(s))} <b>${cur[s] != null ? cur[s].toFixed(1) : '–'}</b>`;
       c.onclick = () => { st.vis.has(s) ? st.vis.delete(s) : st.vis.add(s); chipsRender(); draw(); };
       chips.appendChild(c);
     });

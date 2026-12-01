@@ -1,3 +1,4 @@
+const fx = (u, o) => { const c = new AbortController(), t = setTimeout(() => c.abort(), 15000); return fetch(u, Object.assign({ signal: c.signal }, o || {})).finally(() => clearTimeout(t)); }; // every network call gets a 15 s ceiling
 (function(){
 "use strict";
 const D = window.EDLanding || [];
@@ -74,7 +75,7 @@ async function loadLogos(slugs){
   want.forEach(sl => LOGO[sl] = null);
   const titles = Array.from(new Set([].concat.apply([], want.map(sl => WTS[sl]))));
   try{
-    const r = await fetch('https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&prop=pageprops|pageimages&ppprop=wikibase_item&piprop=thumbnail&pithumbsize=300&pilicense=any&redirects=1&titles=' + encodeURIComponent(titles.join('|')));
+    const r = await fx('https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&prop=pageprops|pageimages&ppprop=wikibase_item&piprop=thumbnail&pithumbsize=300&pilicense=any&redirects=1&titles=' + encodeURIComponent(titles.join('|')));
     const j = await r.json(), q = j.query || {}, nm = {}, rd = {}, by = {};
     (q.normalized||[]).forEach(x => nm[x.from] = x.to); (q.redirects||[]).forEach(x => rd[x.from] = x.to); (q.pages||[]).forEach(p => by[p.title] = p);
     const pageOf = t => { let n = nm[t] || t; n = rd[n] || n; return by[n]; };
@@ -84,7 +85,7 @@ async function loadLogos(slugs){
     const ids = {}; noImg.forEach(sl => { for(const t of WTS[sl]){ const p = pageOf(t); if(p && p.pageprops && p.pageprops.wikibase_item){ ids[sl] = p.pageprops.wikibase_item; return; } } });
     const idl = Array.from(new Set(Object.values(ids)));
     if(idl.length){
-      const w = await (await fetch('https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&origin=*&props=claims&ids=' + idl.join('|'))).json();
+      const w = await (await fx('https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&origin=*&props=claims&ids=' + idl.join('|'))).json();
       Object.keys(ids).forEach(sl => { const c = ((w.entities||{})[ids[sl]]||{}).claims || {}; const k = (c.P154 || c.P8972 || [])[0]; const v = k && k.mainsnak && k.mainsnak.datavalue && k.mainsnak.datavalue.value;
         if(v) LOGO[sl] = 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(v.replace(/ /g, '_')) + '?width=320'; });
     }
@@ -94,7 +95,7 @@ const logoOf = s => LOGO[s] || null;
 async function loadPhotos(names){
   const need = names.filter(n => !(n in PHOTO)); if(!need.length) return;
   try{
-    const r = await fetch('https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&prop=pageimages&piprop=thumbnail&pithumbsize=240&redirects=1&titles=' + encodeURIComponent(need.join('|')));
+    const r = await fx('https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&prop=pageimages&piprop=thumbnail&pithumbsize=240&redirects=1&titles=' + encodeURIComponent(need.join('|')));
     const j = await r.json(), q = j.query || {}, norm = {}, red = {}, by = {};
     (q.normalized||[]).forEach(x => norm[x.from] = x.to); (q.redirects||[]).forEach(x => red[x.from] = x.to); (q.pages||[]).forEach(p => by[p.title] = p);
     need.forEach(n => { let t = norm[n] || n; t = red[t] || t; const p = by[t]; PHOTO[n] = p && p.thumbnail ? p.thumbnail.source : null; });
@@ -112,7 +113,7 @@ function paintPolls(avg, prev, meta){
   $('#pollBars').innerHTML = big.map((s,i) => {
     const c = colOf(s), ph = PHOTO[LEADER[s]];
     return `<div class="pcard" style="--c:${c};transition-delay:${i*90}ms"><div class="pc-ph">${ph ? `<img src="${ph}" alt="" loading="lazy">` : `<b>${nm(s).slice(0,2).toUpperCase()}</b>`}</div>
-      ${logoOf(s) ? `<img class="pc-wm" src="${logoOf(s)}" alt="" loading="lazy">` : ''}<div class="pc-body"><h4>${nm(s)} ${logoOf(s) ? `<span class="pc-lg"><img src="${logoOf(s)}" alt="" loading="lazy"></span>` : ''} ${dlt(s)}</h4><div class="pc-nums"><div><strong>${seats[s]||0}</strong><small>${st}</small></div><div><strong class="pct">${avg[s].toFixed(1)}%</strong><small>${ofv}</small></div></div></div></div>`;
+      ${logoOf(s) ? `<img class="pc-wm" src="${logoOf(s)}" alt="" loading="lazy">` : ''}<div class="pc-body"><h3>${nm(s)} ${logoOf(s) ? `<span class="pc-lg"><img src="${logoOf(s)}" alt="" loading="lazy"></span>` : ''} ${dlt(s)}</h3><div class="pc-nums"><div><strong>${seats[s]||0}</strong><small>${st}</small></div><div><strong class="pct">${avg[s].toFixed(1)}%</strong><small>${ofv}</small></div></div></div></div>`;
   }).join('') + rest.map((s,i) => {
     const c = colOf(s), ph = PHOTO[LEADER[s]];
     return `<div class="prow" style="--c:${c};--w:${(avg[s]/max*100).toFixed(1)}%;transition-delay:${(i+3)*60}ms"><span class="pr-ph">${ph ? `<img src="${ph}" alt="" loading="lazy">` : nm(s).slice(0,3).toUpperCase()}</span>
