@@ -1,7 +1,4 @@
 # Election Desk NRSR
-
-Static web project – no build step, no server needed. Open `index.html` (landing page) or `desk/index.html` (the app) straight from disk, or host the folder anywhere.
-
 ```
 index.html            landing page (countdown, live polls, features, party-map carousel)
 desk/index.html       the Election Desk app (map, simulator, demographics, path-to-victory, party carousel)
@@ -28,15 +25,14 @@ Without internet the app falls back to the 2023 result and says so.
 ## Notes
 - The election date is not yet called; the countdown targets the last possible day (28 Sep 2027).
 - Simulator and path-to-victory are illustrative models, not forecasts.
-- Screenshots were produced with mocked poll data (illustrative numbers), not real polls.
-
+  
 ## v4 notes
 - Loader: CSS-only animated Slovakia dot map, theme-aware from first paint (early `<head>` script reads `electionDeskTheme` / system theme).
 - Demography now works per municipality, district (okres) and region (kraj) with a level switch and rankings.
 - PS + Demokrati merged in the simulator (toggle, default on); "Path to victory" apply is targeted (demographic top-3 predictors).
 - Roads: multi-class progressive load with IndexedDB cache; check the browser console for `[roads]` if none appear.
 - Grid backdrop from the landing page is used on the desk map; "Sčítané" banner fixed for light mode.
-- Screenshots in `screenshots/v4_*` use mocked road/poll data.
+
 - v4.1: Szövetség–Aliancia / Democrats Wikipedia titles fixed (was resolving to the Serbian party); polls panel folds PS+Demokrati when merged, cache bumped (edPolls2, 1 h); map keeps repainting the live count while panning.
 - v4.2: Szövetség lookup no longer falls back to a text search that landed on the Serbian party (explicit page + Slovak title "Magyar Szövetség – Maďarská aliancia"); landing poll window uses the same smoothed numbers as the tracker, shown as party cards; hover no longer redraws the whole map; map modes ordered Kraje › Okresy › Obce › Body › Demografia, and clicking outside the selected okres/kraj selects that area as a whole; new "Mystery night" (random hidden result, revealed after the count) and "President: runoff" head-to-head simulator (illustrative, editable voter-transfer sliders).
 - v4.3: emoji removed from buttons; a lone 'Democrats' column in the newest polls is treated as the joint PS–Demokrati list; poll cards/rows all fade the leader photo into the party colour, with party logo beside the name and a tonal logo watermark; logos now also come from Wikidata (P154) so OĽaNO / Szövetség resolve.
