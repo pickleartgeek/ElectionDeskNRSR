@@ -417,6 +417,11 @@ main.layout{
   outline:none;
 }
 .search-box input:focus{border-color:var(--accent-blue);}
+#streetBtn[aria-pressed="true"]{background:var(--accent-blue);color:#fff;border-color:var(--accent-blue)}
+#streetBtn svg{width:16px;height:16px}
+.search-box.street input{border-color:var(--accent-blue)}
+.search-box.street::before{content:'⌂'}
+.search-results .okr-note{padding:8px 12px;font-size:11.5px;color:var(--text-tertiary)}
 .search-box::before{
   content:'⌕';
   position:absolute;left:9px;top:50%;transform:translateY(-50%);
@@ -1820,6 +1825,7 @@ main.layout>.pm-section{grid-column:1/-1;width:100%;max-width:none;margin:0;padd
         <button class="icon-btn" id="roadsBtn" title="Cesty a diaľnice" aria-label="Roads"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3 4 21M16 3l4 18M12 4v3M12 10v4M12 17v3"/></svg></button>
         <div class="toolbar-spacer"></div>
         <button class="icon-btn jump-btn hidden" id="jumpToControls" data-i18n-title="jump_to_controls" title="Prejsť na ovládanie">⇩</button>
+        <button class="icon-btn" id="streetBtn" title="Nájsť okrsok podľa ulice alebo adresy" aria-label="Street lookup" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg></button>
         <div class="search-box">
           <input id="searchInput" type="text" data-i18n-placeholder="search_placeholder" placeholder="Hľadať obec, okres, kraj…" autocomplete="off"/>
           <div class="search-results" id="searchResults"></div>
@@ -2020,6 +2026,22 @@ main.layout>.pm-section{grid-column:1/-1;width:100%;max-width:none;margin:0;padd
      To add an election: drop a file in data/elections/ (same shape as the others) and add one line below. -->
 <script src="data/geo.js"></script>
 <script src="data/elections/nrsr2023.js"></script>
+<script src="data/okrsky/nrsr2023.js"></script>
+<script src="data/okrsky/geo_nrsr2023.js"></script>
+<script src="data/okrsky/geo_nitra_nrsr2023.js"></script>
+<script src="data/okrsky/geo_petrzalka_nrsr2023.js"></script>
+<script src="data/okrsky/geo_zilina_nrsr2023.js"></script>
+<script src="data/okrsky/geo_ruzinov_nrsr2023.js"></script>
+<script src="data/okrsky/geo_presov_nrsr2023.js"></script>
+<script src="data/okrsky/geo_martin_nrsr2023.js"></script>
+<script src="data/okrsky/geo_levice_nrsr2023.js"></script>
+<script src="data/okrsky/geo_trencin_nrsr2023.js"></script>
+<script src="data/okrsky/geo_trnava_nrsr2023.js"></script>
+<script src="data/okrsky/geo_novemesto_nrsr2023.js"></script>
+<script src="data/okrsky/geo_prievidza_nrsr2023.js"></script>
+<script src="data/okrsky/geo_poprad_nrsr2023.js"></script>
+<script src="data/okrsky/geo_zvolen_nrsr2023.js"></script>
+<script src="data/okrsky/geo_povazska_nrsr2023.js"></script>
 <script src="data/elections/nrsr2020.js"></script>
 <script src="data/elections/prez2024_kolo1.js"></script>
 <script src="data/elections/prez2024_kolo2.js"></script>
@@ -2437,7 +2459,7 @@ Projection.prototype.screenToLonLat = function(sx, sy){
 };
 Projection.prototype.resetView = function(){ this.zoom=1; this.panX=0; this.panY=0; };
 Projection.prototype.zoomAt = function(sx, sy, factor){
-  const newZoom = U.clamp(this.zoom*factor, 0.85, 22);
+  const newZoom = U.clamp(this.zoom*factor, 0.85, 160);
   const worldX = (sx - this.panX)/this.zoom;
   const worldY = (sy - this.panY)/this.zoom;
   this.panX = sx - worldX*newZoom;
@@ -2454,7 +2476,7 @@ Projection.prototype.fitBBox = function(lonMin, latMin, lonMax, latMax, pad){
     this.zoom = 6; this.panX = this.cw/2 - c[0]*6; this.panY = this.ch/2 - c[1]*6;
     return;
   }
-  const z = U.clamp(Math.min(this.cw/w, this.ch/h)*pad, 0.85, 22);
+  const z = U.clamp(Math.min(this.cw/w, this.ch/h)*pad, 0.85, 160);
   const cx = (c1[0]+c2[0])/2, cy = (c1[1]+c2[1])/2;
   this.zoom = z;
   this.panX = this.cw/2 - cx*z;
@@ -3020,8 +3042,8 @@ function drawAdminBorders(kind, opts, viewBBox){
   ctx.save();
   // same colour/weight treatment as ordinary municipality borders in choropleth view
   ctx.strokeStyle = '#0A101E';
-  ctx.globalAlpha = 0.6;
-  ctx.lineWidth = 1.2;
+  ctx.globalAlpha = 0.65;
+  ctx.lineWidth = 1.8;
   ctx.lineJoin = 'round';
   ctx.beginPath();
   for(const [p1,p2,regionCode] of segments){
@@ -3267,7 +3289,7 @@ function renderMapFull(){
       // the real district/region borders are drawn afterwards as their own pass.
       drawGeom(geom, fillStyle, dimmed ? 0.32 : 1, fillStyle, dimmed ? 0.32 : 1, 1.2);
     } else {
-      drawGeom(geom, fillStyle, dimmed ? 0.32 : 1, mapSeamColor(), dimmed?0.3:0.55, 0.5);
+      drawGeom(geom, fillStyle, dimmed ? 0.32 : 1, mapSeamColor(), dimmed?0.35:0.65, 0.85);
     }
   }
 
@@ -3357,9 +3379,52 @@ function renderMapFull(){
   ctx.restore();
 }
 let _snap = null, _snapView = null, _snapShift = false;
+/* ---- drill-down navigation model ------------------------------------------------
+   what you see is what you click: the map tab decides the unit (kraj / okres / obec) that is
+   highlighted on hover, shown in the tooltip and selected on click. */
+function viewLevel(){ return state.mapMode === 'regions' ? 'region' : state.mapMode === 'districts' ? 'district' : 'municipality'; }
+function unitOf(code, level){
+  const m = GEO.municipalities[code]; if(!m) return null;
+  if(level === 'region') return m.region_code != null ? { level, code: String(m.region_code) } : null;
+  if(level === 'district') return m.district_code != null ? { level, code: String(m.district_code) } : null;
+  return { level: 'municipality', code: String(code) };
+}
+/* the unit a click (and therefore hover) targets: normally the unit at the view level, but in the village map
+   a click outside the selected district/kraj switches to that other district/kraj and keeps the view, instead of zooming to a single village */
+function targetOf(code){
+  const lv = viewLevel();
+  if(lv !== 'municipality') return unitOf(code, lv) || { level:'municipality', code:String(code) };
+  const sel = state.selection;
+  if(sel.level === 'district' || sel.level === 'region'){
+    const u = unitOf(code, sel.level);
+    if(u && String(u.code) !== String(sel.code)) return u;
+  }
+  return { level:'municipality', code:String(code) };
+}
+window.__ED_NAV = { viewLevel, unitOf, targetOf };
+function fillUnit(codes, style, alpha){
+  ctx.globalAlpha = alpha; ctx.fillStyle = style;
+  for(const c of codes){
+    const e = M.MuniIndex[c]; if(!e || !bboxIntersects(e.bbox, _vb())) continue;
+    const polys = e.geom.type === 'Polygon' ? [e.geom.coordinates] : e.geom.coordinates;
+    for(const rings of polys){
+      ctx.beginPath();
+      for(const ring of rings){ for(let i=0;i<ring.length;i++){ const [sx,sy] = proj.toScreen(ring[i][0], ring[i][1]); if(i===0) ctx.moveTo(sx,sy); else ctx.lineTo(sx,sy); } ctx.closePath(); }
+      ctx.fill('evenodd');
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+function _vb(){ const [a,b] = proj.screenToLonLat(0,0), [c,d] = proj.screenToLonLat(canvas.width/dpr, canvas.height/dpr); return [Math.min(a,c),Math.min(b,d),Math.max(a,c),Math.max(b,d)]; }
 function _overlay(w, h, isShift){
+  if(window.__ED_OKR_DRAW){ try{ window.__ED_OKR_DRAW(ctx, proj, isShift); }catch(e){} }
   if(state.hoverCode && M.MuniIndex[state.hoverCode]){
-    strokeGeom(M.MuniIndex[state.hoverCode].geom, mapHiColor(), 1.8, 1);
+    const u = targetOf(state.hoverCode);
+    if(u.level === 'municipality' || isShift){
+      strokeGeom(M.MuniIndex[state.hoverCode].geom, mapHiColor(), 1.8, 1);
+    } else {
+      fillUnit(ST.codesForSelection(u), mapHiColor(), 0.2);
+    }
   }
   if(window.__ED_EXT && !isShift) window.__ED_EXT.drawLabels(ctx, proj, w, h);
 }
@@ -3474,8 +3539,19 @@ wireLegendToggle();
 /* ---------------- TOOLTIP ---------------- */
 function showTooltip(code, x, y){
   const m = GEO.municipalities[code];
-  const d = displayForCode(code);
-  let html = `<div class="t-name">${m.name}</div><div class="t-meta">${m.district} · ${m.region}</div>`;
+  const lv = viewLevel(), tg = targetOf(code), unit = tg.level !== 'municipality' ? tg : null;
+  const en = document.documentElement.lang === 'en';
+  let d, html;
+  if(unit){
+    const list = ST.codesForSelection(unit), ag = ST.aggregateCodes(list);
+    d = { pending: ag.reported === 0, votes: ag.votes, total: ag.total };
+    const nm = unit.level === 'region' ? GEO.regions[unit.code].name : GEO.districts[unit.code].name;
+    const meta = unit.level === 'region' ? (en ? 'Region' : 'Kraj') : ((en ? 'District' : 'Okres') + ' · ' + m.region);
+    html = `<div class="t-name">${nm}</div><div class="t-meta">${meta}</div>`;
+  } else {
+    d = displayForCode(code);
+    html = `<div class="t-name">${m.name}</div><div class="t-meta">${m.district} · ${m.region}</div>`;
+  }
   if(d.pending){
     html += `<div class="t-row" style="color:var(--text-tertiary)">${U.L('tooltip_counting')}</div>`;
   } else {
@@ -3488,7 +3564,8 @@ function showTooltip(code, x, y){
     });
     html += `<div class="t-foot"><span>${U.L('stat_votes')}</span><b>${U.fmtNum(d.total)}</b></div>`;
   }
-  if(window.__ED_EXT) html += window.__ED_EXT.tooltipExtra(code);
+  if(unit) html += `<div class="t-foot" style="opacity:.75"><span>${lv === 'municipality' ? (en ? 'Click: switch to this ' + (unit.level === 'region' ? 'region' : 'district') : 'Klik: prejsť na ' + (unit.level === 'region' ? 'tento kraj' : 'tento okres')) : lv === 'region' ? (en ? 'Click: show its districts' : 'Klik: zobraziť okresy') : (en ? 'Click: show its municipalities' : 'Klik: zobraziť obce')}</span></div>`;
+  else if(window.__ED_EXT) html += window.__ED_EXT.tooltipExtra(code);
   tooltip.innerHTML = html;
   const stageRect = stage.getBoundingClientRect();
   const tw = tooltip.offsetWidth || 220, th = tooltip.offsetHeight || 160;
@@ -3829,7 +3906,8 @@ function zoomToSelection0(){
   if(sel.level === 'national'){ proj.resetView(); }
   else{
     const codesList = ST.codesForSelection(sel);
-    const bb = M.bboxForCodes(codesList);
+    let bb = M.bboxForCodes(codesList);
+    if(sel.level === 'municipality' && window.__ED_OKR_FOCUS){ const f = window.__ED_OKR_FOCUS(sel.code); if(f) bb = f; }
     const pad = sel.level === 'municipality' ? 0.55 : 0.82;
     proj.fitBBox(bb[0], bb[1], bb[2], bb[3], pad);
   }
@@ -3844,7 +3922,7 @@ function fullRender(){
 /* go to a level from breadcrumb / search / Esc: keep the map mode in step so the next click keeps drilling */
 function goLevel(level, code){
   selectAndZoom(level, code);
-  if(['choropleth','districts','regions'].includes(state.mapMode)) setMapMode(level === 'national' ? 'regions' : level === 'region' ? 'districts' : 'choropleth');
+  // the map tab (the view) is left exactly as the person chose it; only clicking on the map steps it finer
 }
 function goUp(){
   const sel = state.selection, G = U.GEO;
@@ -4329,7 +4407,16 @@ function wireCompareRoundsButton(){
 }
 function wireMapModeSeg(){
   document.querySelectorAll('#mapModeSeg button').forEach(btn => {
-    btn.addEventListener('click', () => setMapMode(btn.dataset.mode));
+    btn.addEventListener('click', () => {
+      const mode = btn.dataset.mode, sel = state.selection, G = U.GEO;
+      // choosing a coarser tab also zooms out to the matching area, so the view never sits deep in a village with a "Kraje" map
+      if(mode === 'regions' && sel.level !== 'national'){ goLevel('national', null); setMapMode(mode); }
+      else if(mode === 'districts' && (sel.level === 'municipality' || sel.level === 'district')){
+        const m = sel.level === 'municipality' ? G.municipalities[sel.code] : G.districts[sel.code];
+        const rc = m && m.region_code; if(rc != null){ goLevel('region', rc); } setMapMode(mode);
+      }
+      else setMapMode(mode);
+    });
   });
 }
 
@@ -4374,10 +4461,19 @@ function searchItemPath(it){
 function wireSearch(){
   const input = $('searchInput');
   const results = $('searchResults');
+  const sBtn = $('streetBtn'), box = input.closest('.search-box');
+  let streetMode = false;
+  const sk = () => (document.documentElement.lang || 'sk').slice(0,2) !== 'en';
+  const setStreetMode = on => {
+    streetMode = on; sBtn.setAttribute('aria-pressed', on ? 'true' : 'false'); box.classList.toggle('street', on);
+    input.placeholder = on ? (sk() ? 'Ulica alebo adresa, napr. Hlavná 12…' : 'Street or address, e.g. Hlavná 12…') : (sk() ? 'Hľadať obec, okres, kraj…' : 'Search municipality, district, region…');
+    input.value = ''; results.classList.remove('open'); results.innerHTML = ''; if(on) input.focus();
+  };
+  sBtn.addEventListener('click', () => setStreetMode(!streetMode));
   input.addEventListener('input', () => {
     const q = U.normalize(input.value.trim());
     if(q.length < 1){ results.classList.remove('open'); results.innerHTML=''; return; }
-    const matches = searchIndex.filter(it => it.norm.includes(q))
+    const matches = streetMode ? [] : searchIndex.filter(it => it.norm.includes(q))
       .sort((a,b) => {
         const aStart = a.norm.startsWith(q) ? 0 : 1;
         const bStart = b.norm.startsWith(q) ? 0 : 1;
@@ -4385,9 +4481,14 @@ function wireSearch(){
         return a.name.length - b.name.length;
       })
       .slice(0, 9);
-    if(matches.length === 0){ results.classList.remove('open'); results.innerHTML=''; return; }
+    let st = []; try{ st = streetMode ? ((window.__ED_OKR_FIND && window.__ED_OKR_FIND(input.value.trim())) || []) : []; }catch(e){ st = []; }
+    if(streetMode && st.length === 0){ results.innerHTML = `<div class="okr-note">${sk() ? 'Žiadna zhoda. Ulice sú k dispozícii len pre mestá s okrskovými hranicami (Bratislava-Petržalka, Ružinov a Nové Mesto, Žilina, Nitra, Prešov, Martin, Trenčín, Levice, Trnava, Prievidza, Poprad, Zvolen, Považská Bystrica, Levoča).' : 'No match. Streets are only available for towns with okrsok boundaries (Bratislava-Petržalka, Ružinov and Nové Mesto, Žilina, Nitra, Prešov, Martin, Trenčín, Levice, Trnava, Prievidza, Poprad, Zvolen, Považská Bystrica, Levoča).'}</div>`; results.classList.add('open'); return; }
+    if(matches.length === 0 && st.length === 0){ results.classList.remove('open'); results.innerHTML=''; return; }
+    const escH = x => String(x).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
     results.innerHTML = matches.map(m =>
       `<div class="item" data-level="${m.level}" data-code="${m.code}"><span>${m.name}</span><span class="path">${searchItemPath(m)}</span></div>`
+    ).join('') + st.map(e =>
+      `<div class="item okr-hit" data-level="municipality" data-code="${e.code}" data-okr="${escH(e.zone)}"><span>${escH(e.text)} <b>→ ${String(e.zone).replace('-', '–')}</b></span><span class="path">${escH(e.muni)}</span></div>`
     ).join('');
     results.classList.add('open');
   });
@@ -4395,9 +4496,11 @@ function wireSearch(){
     const item = e.target.closest('.item');
     if(!item) return;
     goLevel(item.dataset.level, item.dataset.code);
+    if(item.dataset.okr){ const z = item.dataset.okr, zz = /^\d+$/.test(z) ? +z : z; let tries = 0; const go = () => { tries++; try{ if(String(ST.state.selection.code) === String(item.dataset.code) && tries > 1){ window.__ED_OKRSKY.open(zz); setTimeout(() => { try{ window.__ED_OKRSKY.open(zz); }catch(e2){} }, 1400); return; }}catch(err){} if(tries < 8) setTimeout(go, 400); }; setTimeout(go, 700); }
     input.value = '';
     results.classList.remove('open');
     results.innerHTML = '';
+    if(streetMode) setStreetMode(false);
   });
   document.addEventListener('click', (e) => {
     if(!e.target.closest('.search-box')) { results.classList.remove('open'); }
@@ -4406,7 +4509,7 @@ function wireSearch(){
 }
 
 /* ============== canvas interaction: hover / click / drag / wheel (mouse) ============== */
-let isDown = false, isDragging = false, lastX=0, lastY=0, downX=0, downY=0;
+let isDown = false, isDragging = false, lastX=0, lastY=0, downX=0, downY=0, lastTouchTap = 0;
 let hoverRenderPending = false, hoverOvPending = false;
 function scheduleHoverRender(){
   if(hoverRenderPending) return;
@@ -4418,23 +4521,14 @@ function getMousePos(e){
   return [e.clientX - r.left, e.clientY - r.top];
 }
 function selectAtScreenPoint(x,y){
+  if(window.__ED_OKR_TAP && window.__ED_OKR_TAP(x,y)) return;      // a tap on a drawn okrsok opens that okrsok
   const [lon,lat] = proj.screenToLonLat(x,y);
   const code = M.findMuniAt(lon,lat);
   if(!code) return;
-  if(state.mapMode === 'districts'){
-    const m = U.GEO.municipalities[code];
-    if(m && m.district_code != null) selectAndZoom('district', m.district_code);
-    else selectAndZoom('municipality', code);
-    setMapMode('choropleth');
-  } else if(state.mapMode === 'regions'){
-    const m = U.GEO.municipalities[code];
-    if(m && m.region_code != null) selectAndZoom('region', m.region_code);
-    else selectAndZoom('municipality', code);
-    setMapMode('districts');
-  } else {
-    // a click on a municipality always opens that municipality, even when it lies outside the currently selected district/region
-    selectAndZoom('municipality', code);
-  }
+  const NAV = window.__ED_NAV, lv = NAV.viewLevel(), u = NAV.targetOf(code);
+  selectAndZoom(u.level, u.code);                       // select exactly the unit that was highlighted
+  if(lv === 'region') setMapMode('districts');           // …and step the map one level finer
+  else if(lv === 'district') setMapMode('choropleth');
 }
 function wireCanvasInteraction(){
   canvas.addEventListener('mousedown', (e) => {
@@ -4456,7 +4550,7 @@ function wireCanvasInteraction(){
     }
   });
   window.addEventListener('mouseup', (e) => {
-    if(isDown && !isDragging){
+    if(isDown && !isDragging && Date.now() - lastTouchTap > 800){   // ignore the mouse click a touch tap generates
       const [x,y] = getMousePos(e);
       selectAtScreenPoint(x,y);
     }
@@ -4468,7 +4562,9 @@ function wireCanvasInteraction(){
     const [x,y] = getMousePos(e);
     const [lon,lat] = proj.screenToLonLat(x,y);
     const code = M.findMuniAt(lon,lat);
-    if(code !== state.hoverCode){
+    const NAV = window.__ED_NAV, tg = code ? NAV.targetOf(code) : null, uk = tg ? (tg.level + ':' + tg.code + (tg.level === 'municipality' ? '' : '')) : null;
+    if(uk !== state.hoverKey){
+      state.hoverKey = uk;
       state.hoverCode = code;
       if(!hoverOvPending){ hoverOvPending = true; requestAnimationFrame(() => { hoverOvPending = false; RENDER.renderHover(); }); }
     }
@@ -4555,6 +4651,8 @@ function wireTouchInteraction(){
 
   canvas.addEventListener('touchend', (e) => {
     if(mode === 'pan' && !moved && (Date.now()-startTime) < 600 && startPt){
+      lastTouchTap = Date.now();
+      if(e.cancelable) e.preventDefault();      // stop the browser's follow-up mouse click: one tap = one drill step
       selectAtScreenPoint(startPt[0], startPt[1]);
     }
     if(e.touches.length === 0){
@@ -4563,7 +4661,7 @@ function wireTouchInteraction(){
       mode = 'pan';
       lastPt = touchPoint(e.touches[0]);
     }
-  }, { passive:true });
+  }, { passive:false });
 
   canvas.addEventListener('touchcancel', () => {
     mode = null; lastPt = null; lastDist = null; startPt = null; moved = false;
@@ -8316,6 +8414,210 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) addEvent
 })();
 </script>
 
+<style id="okrskyCss">
+#okrskyPanel .ok-list{display:flex;flex-direction:column;gap:6px;max-height:420px;overflow:auto;padding:2px}
+#okrskyPanel .ok-row{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:left;background:var(--bg-panel-2);border:1px solid var(--line);border-radius:8px;padding:7px 10px;color:var(--text-primary);cursor:pointer;font:inherit}
+#okrskyPanel .ok-row:hover,#okrskyPanel .ok-row:focus-visible{border-color:var(--text-secondary)}
+#okrskyPanel .ok-n{font:600 12px ui-monospace,monospace;color:var(--text-secondary)}
+#okrskyPanel .ok-bar{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--line)}
+#okrskyPanel .ok-bar i{display:block;height:100%}
+#okrskyPanel .ok-win{font:600 12px ui-monospace,monospace;white-space:nowrap;display:flex;align-items:center;gap:6px}
+#okrskyPanel .ok-win b{width:9px;height:9px;border-radius:50%;display:inline-block}
+#okrskyPanel .ok-meta{font-size:11px;color:var(--text-tertiary);margin-top:3px}
+#okrskyPanel .ok-back{background:none;border:1px solid var(--line);color:var(--text-primary);border-radius:6px;padding:4px 10px;font:inherit;font-size:12px;cursor:pointer;margin-bottom:10px}
+#okrskyPanel .ok-d{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 10px;align-items:center;font-size:13px}
+#okrskyPanel .ok-d .nm{display:flex;align-items:center;gap:7px;min-width:0}
+#okrskyPanel .ok-d .nm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#okrskyPanel .ok-d .nm b{width:9px;height:9px;border-radius:50%;flex:none}
+#okrskyPanel .ok-d .tr{grid-column:1/-1;height:5px;border-radius:3px;background:var(--line);overflow:hidden;margin-bottom:5px}
+#okrskyPanel .ok-d .tr i{display:block;height:100%}
+#okrskyPanel .ok-d .v{font:12px ui-monospace,monospace;color:var(--text-secondary);text-align:right}
+#okrskyPanel .ok-st{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+#okrskyPanel .ok-st h3{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--text-secondary);margin:0 0 6px}
+#okrskyPanel .ok-st h3 span{font:11px ui-monospace,monospace;color:var(--text-tertiary);margin-left:4px}
+#okrskyPanel .ok-st p{margin:0;font-size:12.5px;line-height:1.55;color:var(--text-primary);max-height:190px;overflow:auto;overscroll-behavior:contain}
+#okrskyPanel .ok-vn{font-size:12px;color:var(--text-secondary);margin-bottom:6px}
+#okrskyPanel .ok-stn{font-size:10.5px;color:var(--text-tertiary);margin-top:6px}
+</style>
+<script id="okrskyJs">
+(function(){
+  const ST = window.__ED_STATE, U = window.__ED_UTILS;
+  const OK = (window.ED_DATA && window.ED_DATA.okrsky) || {};
+  const bc = document.getElementById('breadcrumb'), rl = document.getElementById('resultsList');
+  if(!ST || !U || !bc || !rl) return;
+  const host = rl.closest('.panel');
+  const panel = document.createElement('div'); panel.className = 'panel hidden'; panel.id = 'okrskyPanel';
+  host.parentNode.insertBefore(panel, host.nextSibling);
+  let detail = null, lastKey = '';
+  const en = () => document.documentElement.lang === 'en';
+  const T = (sk, e) => en() ? e : sk;
+  const nf = n => new Intl.NumberFormat(en() ? 'en' : 'sk').format(n);
+  const pf = x => U.fmtPct ? U.fmtPct(x) : x.toFixed(1).replace('.', ',') + ' %';
+  const data = () => {
+    const sel = ST.state.selection; if(sel.level !== 'municipality' || ST.state.mode === 'simulator') return null;
+    const ds = OK[ST.CE().id]; if(!ds) return null;
+    const rows = ds.muni[String(sel.code)]; if(!rows) return null;
+    return { ds, rows, sel };
+  };
+  const rank = (ds, row) => {
+    const out = []; let tot = 0;
+    ds.order.forEach((slug, i) => { const v = row[i+1]; tot += v; if(v > 0) out.push({ slug, v }); });
+    out.sort((a,b) => b.v - a.v); return { list: out, total: tot };
+  };
+  const col = slug => (U.PARTY_BY_SLUG[slug] || {}).color || '#888';
+  const nm = slug => (U.PARTY_BY_SLUG[slug] || {}).name || slug;
+  function bar(list, total){
+    const top = list.slice(0, 6); const rest = total - top.reduce((a,x) => a + x.v, 0);
+    let h = top.map(x => `<i style="width:${(x.v/total*100).toFixed(2)}%;background:${col(x.slug)}"></i>`).join('');
+    if(rest > 0) h += `<i style="width:${(rest/total*100).toFixed(2)}%;background:var(--text-tertiary);opacity:.45"></i>`;
+    return `<div class="ok-bar" aria-hidden="true">${h}</div>`;
+  }
+  function render(){
+    const d = data();
+    const key = d ? d.sel.code + '|' + ST.CE().id + '|' + detail : '';
+    if(!d){ panel.classList.add('hidden'); detail = null; decorateCrumbs(); return; }
+    panel.classList.remove('hidden');
+    const m = U.GEO.municipalities[d.sel.code];
+    const head = `<div class="panel-head"><h2>${T('Okrsky','Polling districts')}</h2><span class="sub">${m.name} · ${d.rows.length} ${T('okrskov','districts')}</span></div>`;
+    let body;
+    if(detail == null){
+      body = `<div class="panel-body"><div class="ok-list" role="list">` + d.rows.map(r => {
+        const { list, total } = rank(d.ds, r); const w = list[0];
+        return `<button class="ok-row" role="listitem" data-okr="${r[0]}" aria-label="${T('Okrsok','District')} ${r[0]}: ${nm(w.slug)} ${pf(w.v/total*100)}">
+          <span class="ok-n">${String(r[0]).padStart(2,'0')}</span>${bar(list, total)}
+          <span class="ok-win"><b style="background:${col(w.slug)}"></b>${pf(w.v/total*100)}</span></button>`;
+      }).join('') + `</div><div class="ok-meta">${T('Platné hlasy podľa okrskov, NRSR 2023. Kliknutím zobrazíte výsledky okrsku.','Valid votes by polling district, NRSR 2023. Click for the district results.')}${geoOf() ? T(' Hranice na mape sú rekonštruované z adries, preto približné.' + (Object.values(geoOf().g.okr).some(z => z.grp) ? ' Okrsky v jednej zóne sú na mape spolu, lebo zdroj ich neuvádza zvlášť.' : ''),' Map boundaries are reconstructed from addresses and therefore approximate.' + (Object.values(geoOf().g.okr).some(z => z.grp) ? ' Districts sharing one zone are shown together because the source does not list them separately.' : '')) : ''}</div></div>`;
+    } else {
+      const r = rowOf(d, detail); if(!r){ detail = null; return render(); }
+      const { list, total } = rank(d.ds, r), top = list[0].v;
+      body = `<div class="panel-body"><button class="ok-back" type="button">← ${T('Všetky okrsky','All districts')}</button>
+        <div class="ok-d">` + list.slice(0, 10).map(x => `<div class="nm"><b style="background:${col(x.slug)}"></b><span>${nm(x.slug)}</span></div><div class="v">${nf(x.v)}</div><div class="v"><b>${pf(x.v/total*100)}</b></div><div class="tr"><i style="width:${(x.v/top*100).toFixed(1)}%;background:${col(x.slug)}"></i></div>`).join('') + `</div>
+        <div class="ok-meta">${T('Okrsok','District')} ${lab(detail)} · ${nf(total)} ${T('platných hlasov','valid votes')}</div>${stHtml(detail)}</div>`;
+    }
+    if(panel._k !== key + body.length){ panel.innerHTML = head + body; panel._k = key + body.length; }
+    decorateCrumbs();
+  }
+  function decorateCrumbs(){
+    if(bc.dataset.okDone === String(detail) + bc.childElementCount) return;
+    const old = bc.querySelector('[data-okr-crumb]'); if(old){ old.previousElementSibling && old.previousElementSibling.classList.contains('sep') && old.previousElementSibling.remove(); old.remove(); }
+    if(detail != null && data()){
+      const cur = bc.querySelector('.crumb.current'); if(cur) cur.classList.remove('current');
+      bc.insertAdjacentHTML('beforeend', `<span class="sep">›</span><span class="crumb current" data-okr-crumb="1">${T('Okrsok','District')} ${lab(detail)}</span>`);
+    }
+    bc.dataset.okDone = String(detail) + bc.childElementCount;
+  }
+  panel.addEventListener('click', e => {
+    const row = e.target.closest('.ok-row'); if(row){ detail = +row.dataset.okr; panel._k = ''; render(); flyTo(detail); return; }
+    if(e.target.closest('.ok-back')){ detail = null; panel._k = ''; render(); }
+  });
+  bc.addEventListener('click', e => { if(e.target.closest('[data-level="municipality"]') && detail != null){ detail = null; panel._k = ''; } }, true);
+  document.addEventListener('keydown', e => {
+    if(e.key === 'Escape' && detail != null && !document.querySelector('.ed5-modal.open,#pzModal.open,#projScreen.open,.my-modal.open,#mysteryReveal.open')){
+      e.stopImmediatePropagation(); e.preventDefault(); detail = null; panel._k = ''; render();
+    }
+  }, true);
+  let t = null; const sched = () => { clearTimeout(t); t = setTimeout(() => { const sel = ST.state.selection, k = sel.level + sel.code; if(k !== lastKey){ lastKey = k; detail = null; } render(); }, 30); };
+  new MutationObserver(() => { if(bc.dataset.okDone && bc.querySelector('[data-okr-crumb]') && bc.childElementCount === +bc.dataset.okDone.replace(/^\D*\d*/, '')) {} sched(); }).observe(bc, { childList: true });
+  ['modeExplorer','modeSimulator','tabExplorer','tabSimulator'].forEach(id => { const b = document.getElementById(id); if(b) b.addEventListener('click', sched); });
+  sched();
+  /* ---- boundaries on the map (reconstructed, approximate) ---- */
+  const canvas = document.getElementById('mapCanvas'), R = window.__ED_RENDER;
+  let hoverOk = null;
+  const geoOf = () => { const d = data(); if(!d) return null; const g = ((window.ED_DATA.okrskyGeo || {})[ST.CE().id] || {})[String(d.sel.code)]; return g ? { g, d } : null; };
+  /* a zone can cover several okrsky when the source list does not split them (grp); its id is then "56-57" and results are summed */
+  const rowOf = (d, key) => {
+    if(typeof key === 'string'){ const ids = key.split('-').map(Number), rs = ids.map(i => d.rows.find(x => x[0] === i)).filter(Boolean); if(!rs.length) return null; return rs.reduce((a, r) => a.map((v, i) => i === 0 ? v : v + r[i]), rs[0].map((v, i) => i === 0 ? 0 : 0)).map((v, i) => i === 0 ? ids[0] : v); }
+    return d.rows.find(x => x[0] === key) || null;
+  };
+  const zid = (k, v) => v.grp ? v.grp.join('-') : +k;
+  const isOn = (id, v, x) => x != null && (x === id || (v.grp && typeof x === 'number' && v.grp.includes(x)));
+  const lab = id => String(id).replace('-', '\u2013');
+  const esc = x => String(x).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  /* streets (and polling place) of a zone, from the municipal okrsky list; stored with the reconstructed boundaries */
+  const zoneOf = n => { const G = geoOf(); if(!G) return null; const e = Object.entries(G.g.okr).find(([k, v]) => zid(k, v) === n); return e ? e[1] : null; };
+  const stHtml = n => { const z = zoneOf(n); if(!z || !z.st || !z.st.length) return '';
+    return `<div class="ok-st"><h3>${T('Ulice','Streets')} <span>${z.st.length}</span></h3>${z.vn ? `<div class="ok-vn">${T('Volebná miestnosť','Polling place')}: ${esc(z.vn)}</div>` : ''}<p>${z.st.map(esc).join(' · ')}</p><div class="ok-stn">${T('Podľa zoznamu ulíc mesta; hranice na mape sú približné.','From the municipal street list; map boundaries are approximate.')}</div></div>`; };
+  const winnerCol = (d, n) => {
+    const r = rowOf(d, n); if(!r) return '#888';
+    const votes = {}; let tot = 0; d.ds.order.forEach((slug, i) => { votes[slug] = r[i+1]; tot += r[i+1]; });
+    if(!tot) return '#888';
+    try{ const an = U.analyzeVotes(votes, tot); return U.shadeForMargin(col(an.winnerSlug), an.marginPct, false); }catch(e){ return col(rank(d.ds, r).list[0].slug); }
+  };
+  const polys = geom => geom.type === 'Polygon' ? [geom.coordinates] : geom.coordinates;
+  function path(ctx, proj, geom){ ctx.beginPath(); for(const rings of polys(geom)) for(const ring of rings){ ring.forEach((c, i) => { const [x, y] = proj.toScreen(c[0], c[1]); if(i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }); ctx.closePath(); } }
+  window.__ED_OKR_DRAW = (ctx, proj) => {
+    const G = geoOf(); if(!G) return;
+    const cs = getComputedStyle(document.documentElement), line = cs.getPropertyValue('--bg-panel').trim() || '#fff';
+    for(const [k, v] of Object.entries(G.g.okr)){
+      const n = zid(k, v), c = winnerCol(G.d, n), on = isOn(n, v, hoverOk) || isOn(n, v, detail); path(ctx, proj, v.g);
+      ctx.globalAlpha = on ? 1 : 0.94; ctx.fillStyle = c; ctx.fill('evenodd'); ctx.globalAlpha = 1;
+      ctx.lineJoin = 'round'; ctx.strokeStyle = line; ctx.lineWidth = on ? 3.4 : 2; ctx.stroke();
+    }
+    /* okrsok numbers are no longer drawn on the map; hover/click identify the zone */
+  };
+  function hit(x, y){
+    const G = geoOf(); if(!G) return null; const [lon, lat] = R.proj.screenToLonLat(x, y);
+    const inRing = (r) => { let c = false; for(let i = 0, j = r.length - 1; i < r.length; j = i++){ const a = r[i], b = r[j]; if((a[1] > lat) !== (b[1] > lat) && lon < (b[0] - a[0]) * (lat - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+    for(const [k, v] of Object.entries(G.g.okr)) for(const rings of polys(v.g)) if(inRing(rings[0])) return zid(k, v);
+    return null;
+  }
+  const redraw = () => { try{ R.renderHover(); }catch(e){} };
+  window.__ED_OKR_FOCUS = code => { if(ST.state.mode === 'simulator') return null; const g = ((window.ED_DATA.okrskyGeo || {})[ST.CE().id] || {})[String(code)]; return g && g.meta.focus; };
+  const flyTo = n => { const G = geoOf(); const v = G && (G.g.okr[String(n)] || Object.values(G.g.okr).find(z => z.grp && z.grp.includes(n))); if(!v || !v.fb) return; let [x0, y0, x1, y1] = v.fb; if(x1 - x0 < 0.008){ const m = (x0 + x1) / 2; x0 = m - 0.004; x1 = m + 0.004; } if(y1 - y0 < 0.005){ const m = (y0 + y1) / 2; y0 = m - 0.0025; y1 = m + 0.0025; } /* very small zones: keep a street-level view */ const f = () => R.proj.fitBBox(x0, y0, x1, y1, 0.7); try{ window.__ED_EXT2 ? window.__ED_EXT2.camera(f) : f(); R.renderMap(); }catch(e){} };
+  window.__ED_OKR_TAP = (x, y) => { const n = hit(x, y); if(n == null) return false; detail = n; panel._k = ''; render(); redraw(); return true; };
+  canvas.addEventListener('mousemove', e => {
+    const r = canvas.getBoundingClientRect(), n = hit(e.clientX - r.left, e.clientY - r.top), d = data();
+    if(n !== hoverOk){ hoverOk = n; redraw(); }
+    const tip = document.querySelector('.map-tooltip');
+    if(n != null && tip && d){
+      const paint = () => {
+      const row = rowOf(d, n), { list, total } = rank(d.ds, row);
+      tip.innerHTML = `<div class="t-name">${T('Okrsok','District')} ${lab(n)}</div><div class="t-meta">${U.GEO.municipalities[d.sel.code].name} · ${nf(total)} ${T('platných hlasov','valid votes')}</div>` +
+        list.slice(0, 4).map(x => `<div class="t-row" style="display:flex;justify-content:space-between;gap:12px;font-size:12px"><span><b style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${col(x.slug)};margin-right:6px"></b>${nm(x.slug)}</span><span>${pf(x.v / total * 100)}</span></div>`).join('') +
+        (() => { const z = zoneOf(n); if(!z || !z.st || !z.st.length) return ''; const k = z.st.slice(0, 3).map(esc).join(', '); return `<div class="t-foot" style="opacity:.85;font-size:11px;margin-top:5px;display:block;white-space:normal;max-width:240px">${T('Ulice','Streets')}: ${k}${z.st.length > 3 ? ' +' + (z.st.length - 3) : ''}</div>`; })() +
+        `<div class="t-foot" style="opacity:.7;font-size:11px;margin-top:4px">${T('Klik: výsledky okrsku · hranice sú približné','Click: district results · boundaries approximate')}</div>`;
+      };
+      paint(); requestAnimationFrame(paint); setTimeout(paint, 0); /* the municipality tooltip handler runs on the same event; the district card is drawn last so it wins */
+    }
+  });
+  canvas.addEventListener('mouseleave', () => { if(hoverOk != null){ hoverOk = null; redraw(); } });
+  panel.addEventListener('mouseover', e => { const r = e.target.closest('.ok-row'); const n = r ? +r.dataset.okr : null; if(n !== hoverOk && geoOf()){ hoverOk = n; redraw(); } });
+  panel.addEventListener('mouseleave', () => { if(hoverOk != null){ hoverOk = null; redraw(); } });
+  window.__ED_OKRSKY = { open: n => { detail = n; panel._k = ''; render(); flyTo(n); }, render };
+  /* street / address lookup: which okrsok does "Hlavná 12" belong to?  Works on the street lists stored with the boundaries. */
+  const okNm = x => U.normalize(x).replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter(t => t && (t.length > 1 || /\d/.test(t))).join(' ');
+  const numOk = (spec, num, base) => {            // spec = "46–57, 76–97 (párne)", "12, 14", "nepárne" …
+    if(!spec) return true;
+    return spec.split(/,\s*/).some(it => {
+      let m = it.match(/^(\d+)[A-Z]?–(\d+)[A-Z]?(?:\s*\((ne)?párne\))?$/);
+      if(m){ const a = +m[1], b = +m[2]; return base >= a && base <= b && (!/párne/.test(it) || (/nepárne/.test(it) ? base % 2 === 1 : base % 2 === 0)); }
+      if(it === 'párne') return base % 2 === 0; if(it === 'nepárne') return base % 2 === 1;
+      return it.toUpperCase() === num || parseInt(it, 10) === base && !/[A-Z]$/i.test(num);
+    });
+  };
+  let sIdx = null;
+  const buildIdx = () => {
+    sIdx = []; const all = (window.ED_DATA.okrskyGeo || {})[ST.CE().id] || {};
+    Object.keys(all).forEach(code => { const mu = U.GEO.municipalities[code]; if(!mu) return;
+      Object.entries(all[code].okr).forEach(([k, v]) => { (v.st || []).forEach(t => {
+        const m = t.match(/^(.*?)\s+((?:\d+[A-Z]?(?:–\d+[A-Z]?)?(?:\s*\((?:ne)?párne\))?(?:,\s*\d+[A-Z]?(?:–\d+[A-Z]?)?(?:\s*\((?:ne)?párne\))?)*)|(?:ne)?párne)$/);
+        const name = m && !/\d\.$/.test(m[1]) ? m[1] : t, spec = m && !/\d\.$/.test(m[1]) ? m[2] : '';
+        sIdx.push({ code, muni: mu.name, zone: zid(k, v), name, spec, n: okNm(name), text: t });
+      }); });
+    });
+  };
+  window.__ED_OKR_FIND = raw => {
+    if(!(window.ED_DATA.okrskyGeo)) return [];
+    if(!sIdx) buildIdx();
+    let q = okNm(raw), num = null, base = null; if(q.length < 2) return [];
+    const mm = q.match(/^(.*\D)\s+(\d+[a-z]?)$/); if(mm){ q = mm[1]; num = mm[2].toUpperCase(); base = parseInt(num, 10); }
+    const qt = q.split(' ');
+    const hits = sIdx.filter(e => qt.every(t => e.n.split(' ').some(w => w.startsWith(t))) && (num == null || numOk(e.spec, num, base)));
+    hits.sort((a, b) => (b.n.startsWith(q) - a.n.startsWith(q)) || a.n.length - b.n.length);
+    const seen = new Set(); return hits.filter(e => { const k = e.code + '|' + e.zone + '|' + e.name; if(seen.has(k)) return false; seen.add(k); return true; }).slice(0, 8);
+  };
+})();
+</script>
 <style id="a11yPass">
 /* v5.16 accessibility pass */
 .result-row.rc.rc-lite{background:linear-gradient(100deg,color-mix(in srgb,var(--c) 56%,#000),color-mix(in srgb,var(--c) 40%,#000))}

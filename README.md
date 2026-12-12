@@ -1,4 +1,7 @@
 # Election Desk NRSR
+
+Static web project – no build step, no server needed. Open `index.html` (landing page) or `desk/index.html` (the app) straight from disk, or host the folder anywhere.
+
 ```
 index.html            landing page (countdown, live polls, features, party-map carousel)
 desk/index.html       the Election Desk app (map, simulator, demographics, path-to-victory, party carousel)
@@ -25,14 +28,15 @@ Without internet the app falls back to the 2023 result and says so.
 ## Notes
 - The election date is not yet called; the countdown targets the last possible day (28 Sep 2027).
 - Simulator and path-to-victory are illustrative models, not forecasts.
-  
+- Screenshots were produced with mocked poll data (illustrative numbers), not real polls.
+
 ## v4 notes
 - Loader: CSS-only animated Slovakia dot map, theme-aware from first paint (early `<head>` script reads `electionDeskTheme` / system theme).
 - Demography now works per municipality, district (okres) and region (kraj) with a level switch and rankings.
 - PS + Demokrati merged in the simulator (toggle, default on); "Path to victory" apply is targeted (demographic top-3 predictors).
 - Roads: multi-class progressive load with IndexedDB cache; check the browser console for `[roads]` if none appear.
 - Grid backdrop from the landing page is used on the desk map; "Sčítané" banner fixed for light mode.
-
+- Screenshots in `screenshots/v4_*` use mocked road/poll data.
 - v4.1: Szövetség–Aliancia / Democrats Wikipedia titles fixed (was resolving to the Serbian party); polls panel folds PS+Demokrati when merged, cache bumped (edPolls2, 1 h); map keeps repainting the live count while panning.
 - v4.2: Szövetség lookup no longer falls back to a text search that landed on the Serbian party (explicit page + Slovak title "Magyar Szövetség – Maďarská aliancia"); landing poll window uses the same smoothed numbers as the tracker, shown as party cards; hover no longer redraws the whole map; map modes ordered Kraje › Okresy › Obce › Body › Demografia, and clicking outside the selected okres/kraj selects that area as a whole; new "Mystery night" (random hidden result, revealed after the count) and "President: runoff" head-to-head simulator (illustrative, editable voter-transfer sliders).
 - v4.3: emoji removed from buttons; a lone 'Democrats' column in the newest polls is treated as the joint PS–Demokrati list; poll cards/rows all fade the leader photo into the party colour, with party logo beside the name and a tonal logo watermark; logos now also come from Wikidata (P154) so OĽaNO / Szövetség resolve.
@@ -143,3 +147,27 @@ Performance, code and accessibility audit: see `AUDIT.md`. Highlights: carousel 
 
 ## v5.18
 - Phone map restored to a large focal size (≈64 % of screen height, 380–580 px); the hover tooltip no longer stacks over the tap card on touch screens.
+
+## v5.19 – drill-down rebuilt
+One rule: **what you see is what you click.** The map tab (Kraje / Okresy / Obce) decides the unit that is highlighted on hover, shown in the tooltip (with its aggregate results) and selected on click. After a click the map steps one tab finer (kraj → okresy → obce). Esc / breadcrumb / search go one level up and set the matching tab. Choosing a coarser tab zooms out to the matching area. Zooming and panning never change the selection.
+- Breadcrumb, search and Esc keep the chosen map tab (view) untouched; only clicking the map steps it finer.
+- Touch fix: a tap on the map used to fire twice (touch + the browser's follow-up mouse click) and drilled two levels at once; now one tap = one step.
+- In the village (Obce) view, clicking a village outside the selected okres/kraj switches to that okres/kraj and keeps the view (no zoom to a single village); clicking inside still selects the village. Hover/tooltip show the same target.
+
+## v5.20 – okrsky (polling districts)
+- New data: `desk/data/okrsky/nrsr2023.js` – per-okrsok results (ŠÚSR tab03f) for the 630 municipalities with more than one okrsok (242 KB). Verified: okrsok rows add up exactly to the municipality results for all 2,926 municipalities × 25 parties.
+- New panel "Okrsky" under Results when a municipality with several okrsky is selected (Explorer): one row per okrsok with a stacked party bar and the winner; click for the full okrsok results; breadcrumb gets an "Okrsok N" level, Esc goes back.
+- Okrsok boundaries are NOT included (no public polygons found); this is a list/bars level only.
+
+## v5.21 – okrsky boundaries (Levoča pilot)
+- `desk/data/okrsky/geo_nrsr2023.js`: approximate okrsok polygons for Levoča (543292), reconstructed from OSM/MV SR address points + the official street list (Voronoi per address, unioned per okrsok, clipped to the municipality). Approximate – houses missing from the street list are ignored; only Levoča so far.
+- Map draws these as another drill-down level under the municipality; list, hover and detail share the same per-okrsok results.
+- Nitra (500011): 72 okrsky, `geo_nitra_nrsr2023.js`, built from the per-okrsok street list (2018 list, 71 okrsky, renumbered +1 from 57 to match 2023). Okrsky 56–57 (Janíkovce) are one zone (`grp`) with summed results.
+
+## v6-alpha – okrsky for 15 towns, street lists + lookup
+- Okrsky (polling-district) drill-down for: Levoča, Nitra, Petržalka, Žilina, Ružinov, Prešov, Martin, Trenčín, Levice, Trnava, Nové Mesto, Prievidza, Poprad, Zvolen, Považská Bystrica. Boundaries are APPROXIMATE (Voronoi of address points assigned via municipal street lists, clipped to the municipality); Nové Mesto uses the 2022 entrance register (exact address→okrsok).
+- Okrsky are shaded by margin like the other map modes; map number labels removed (number shown in tooltip/panel).
+- Side panel and hover card list each okrsok's streets (house-number ranges compressed) and polling place where known.
+- Street lookup: pin button next to the search box switches to street/address mode (separate from municipality search).
+- Municipality boundaries repaired (overlaps/gaps removed); border lines slightly thicker.
+- Caveats: numbering assumed = NRSR 2023 for Levice (2022 list), Nové Mesto (2022 register), Považská Bystrica (2018 list), Žilina (2024 list); Nitra 56–57 and Martin 13–14 merged zones; Trnava okrsok 47 ("bez ulice") omitted; Poprad list OCR'd (house numbers partly unreliable); Levoča okrsky 7–9 street lists incomplete; address points without street names are skipped; okrsky not re-clipped to repaired outlines.
