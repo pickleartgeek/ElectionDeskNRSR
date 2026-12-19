@@ -171,3 +171,13 @@ One rule: **what you see is what you click.** The map tab (Kraje / Okresy / Obce
 - Street lookup: pin button next to the search box switches to street/address mode (separate from municipality search).
 - Municipality boundaries repaired (overlaps/gaps removed); border lines slightly thicker.
 - Caveats: numbering assumed = NRSR 2023 for Levice (2022 list), Nové Mesto (2022 register), Považská Bystrica (2018 list), Žilina (2024 list); Nitra 56–57 and Martin 13–14 merged zones; Trnava okrsok 47 ("bez ulice") omitted; Poprad list OCR'd (house numbers partly unreliable); Levoča okrsky 7–9 street lists incomplete; address points without street names are skipped; okrsky not re-clipped to repaired outlines.
+
+### v6-alpha additions (okrsky as simulator base unit)
+- Bratislava-Staré Mesto added (34 okrsky, official 2023 notice) – 16 towns total.
+- Simulator: municipalities are shifted exactly as before; for municipalities with okrsky, the municipality's weighted shift becomes every okrsok's universal shift (shares shifted additively, then raked so okrsky sum exactly to the municipality). Okrsky are the reveal unit; a municipality counts as reported only when its last okrsok has reported. Playback label shows `obce X / N · okrsky Y / M`. Selecting such a municipality in the simulator shows the okrsky layer/panel with its own counter ("31 / 79 okrskov sčítaných"); uncounted okrsky stay dark/pending.
+- Okrsky panel now sits directly under the selection card; a "N okrskov · zoznam" chip on the map jumps to it. Selecting a town with okrsky frames the town more closely (pad 0.72); fly-to never zooms out unnecessarily. Municipality seam width eases from 0.85 px (overview) to the original 0.5 px at max zoom.
+- Komárno added (33 okrsky; list dated 2022, numbering assumed = 2023) – 17 towns. Uncounted okrsky use the uncounted-municipality fill.
+- Simulator "counted" bars in the selection card (all levels: Slovensko, kraj, okres, obec): municipalities reported and, wherever the selection contains okrsky, okrsky counted.
+- Bratislava-Dúbravka (529389): 32 okrsky, **ESTIMATE** – street list is an unofficial AI-compiled one (unverified); the official 2018 PDF has 31 okrsky with different splits. 1,613 of 2,372 address points placed. Replace with the 2022 council decision list when available.
+- Liptovský Mikuláš (510262): 32 okrsky from the official 2023 notice. List is by city part with súpisné čísla; matched by conscription number where listed, by street otherwise. Streets split between okrsky without numbers (1. mája, Borbisova, Jura Janošku, Ondrašovská) are assigned by nearest neighbour; Palučanská split at Demänovská. 5,392 of 8,569 points placed.
+- Roads layer is now drawn above the okrsky layer when a town with okrsky is open.

@@ -584,6 +584,13 @@ html[data-theme="light"] .map-legend .lg-scale{
 }
 .reporting-banner.show{display:flex;}
 .reporting-banner .rb-label{color:var(--text-tertiary);text-transform:uppercase;letter-spacing:.06em;font-size:9px;}
+.count-bars{margin-top:12px;display:flex;flex-direction:column;gap:7px}
+.count-bars[hidden]{display:none}
+.count-bars .cb-row{display:grid;grid-template-columns:62px 1fr auto;align-items:center;gap:10px;font:600 11px var(--font-mono,ui-monospace,monospace);color:var(--text-secondary)}
+.count-bars .cb-bar{height:6px;background:var(--bg-elevated);border-radius:3px;overflow:hidden}
+.count-bars .cb-fill{height:100%;width:0;background:linear-gradient(90deg,color-mix(in srgb,var(--accent-amber) 55%,transparent),var(--accent-amber));border-radius:3px;min-width:2px;transition:width .3s cubic-bezier(.2,.8,.28,1)}
+.count-bars .cb-v{color:var(--text-primary);font-variant-numeric:tabular-nums}
+html[data-theme="light"] .count-bars .cb-bar{background:rgba(20,25,40,.10)}
 .reporting-banner .rb-bar{flex:1;height:5px;background:var(--bg-elevated);border-radius:3px;overflow:hidden;}
 .reporting-banner .rb-fill{height:100%;background:linear-gradient(90deg,var(--accent-amber)aa,var(--accent-amber));width:0%;transition:width .3s cubic-bezier(.2,.8,.28,1);box-shadow:0 0 6px var(--accent-amber-dim);}
 .reporting-banner .rb-pct{font-weight:700;color:var(--accent-amber);min-width:38px;text-align:right;}
@@ -1864,6 +1871,10 @@ main.layout>.pm-section{grid-column:1/-1;width:100%;max-width:none;margin:0;padd
             <div class="stat-box"><div class="k" data-i18n="stat_winner">Víťaz</div><div class="v" id="statWinner">–</div></div>
             <div class="stat-box"><div class="k" data-i18n="stat_margin">Náskok</div><div class="v" id="statMargin">–</div></div>
           </div>
+          <div class="count-bars" id="countBars" hidden>
+            <div class="cb-row"><span class="cb-k" id="cbMuniK">Obce</span><div class="cb-bar"><div class="cb-fill" id="cbMuniFill"></div></div><span class="cb-v" id="cbMuniV"></span></div>
+            <div class="cb-row" id="cbOkrRow"><span class="cb-k" id="cbOkrK">Okrsky</span><div class="cb-bar"><div class="cb-fill" id="cbOkrFill"></div></div><span class="cb-v" id="cbOkrV"></span></div>
+          </div>
         </div>
       </div>
 
@@ -2042,6 +2053,10 @@ main.layout>.pm-section{grid-column:1/-1;width:100%;max-width:none;margin:0;padd
 <script src="data/okrsky/geo_poprad_nrsr2023.js"></script>
 <script src="data/okrsky/geo_zvolen_nrsr2023.js"></script>
 <script src="data/okrsky/geo_povazska_nrsr2023.js"></script>
+<script src="data/okrsky/geo_starem_nrsr2023.js"></script>
+<script src="data/okrsky/geo_komarno_nrsr2023.js"></script>
+<script src="data/okrsky/geo_dubravka_nrsr2023.js"></script>
+<script src="data/okrsky/geo_liptmikulas_nrsr2023.js"></script>
 <script src="data/elections/nrsr2020.js"></script>
 <script src="data/elections/prez2024_kolo1.js"></script>
 <script src="data/elections/prez2024_kolo2.js"></script>
@@ -2598,6 +2613,10 @@ const state = {
     simMuni: {},                // code -> {total_votes, votes, isRural}
     revealedSet: new Set(),
     revealedIndex: 0,
+    simOk: {},                  // code -> [{n, total, votes}] simulated polling districts (okrsky are the base unit)
+    okrRev: {},                 // code -> how many of its okrsky have reported
+    units: [],                  // reveal units: one per okrsok (or per municipality without okrsky)
+    revealedMunis: 0, okrDone: 0,
     runningVotes: {},
     runningTotal: 0,
     startTime: 0,
@@ -2708,6 +2727,28 @@ function recomputeSimulation(){
     }
     simMuni[code] = { code, total_votes: effTotal, votes, isRural, baseTotal };
   }
+  S.simOk = {};
+  { // okrsky are the base unit: the municipality is shifted as usual, then its weighted shift becomes every okrsok's universal shift
+    const OKD = window.ED_DATA && window.ED_DATA.okrsky && window.ED_DATA.okrsky[state.electionId];
+    if(OKD && OKD.muni) for(const code of Object.keys(OKD.muni)){
+      const md = simMuni[code], rows = OKD.muni[code]; if(!md || !rows || rows.length < 2) continue;
+      const base = rows.map(r => { const b = {}; PARTIES.forEach(p => b[p.slug] = 0); OKD.order.forEach((sl, i) => { const k = (S.mergePD && sl === 'demokrati') ? 'ps' : sl; if(k in b) b[k] += r[i+1] || 0; }); return b; });
+      const tot = base.map(b => PARTIES.reduce((a, p) => a + b[p.slug], 0)), Tb = tot.reduce((a, x) => a + x, 0), T = md.total_votes;
+      const Ssum = PARTIES.reduce((a, p) => a + md.votes[p.slug], 0);
+      if(Tb <= 0 || Ssum <= 0) continue;
+      const d = {}; PARTIES.forEach(p => d[p.slug] = md.votes[p.slug] / Ssum - base.reduce((a, b) => a + b[p.slug], 0) / Tb);
+      const tgt = tot.map(t => t * T / Tb);
+      const v = base.map((b, i) => PARTIES.map(p => tot[i] > 0 ? tgt[i] * Math.max(0, b[p.slug] / tot[i] + d[p.slug]) : 0));
+      for(let it = 0; it < 8; it++){           // keep both marginals: party totals = the municipality's, okrsok totals = their turnout share
+        PARTIES.forEach((p, j) => { let c = 0; v.forEach(r => c += r[j]); if(c > 0){ const f = md.votes[p.slug] / c; v.forEach(r => r[j] *= f); } });
+        v.forEach((r, i) => { const c = r.reduce((a, x) => a + x, 0); if(c > 0) r.forEach((x, j) => r[j] = x * tgt[i] / c); });
+      }
+      const out = rows.map((r, i) => { const votes = {}; let total = 0; PARTIES.forEach((p, j) => { votes[p.slug] = Math.round(v[i][j]); total += votes[p.slug]; }); return { n: r[0], total, votes }; });
+      const nv = {}; PARTIES.forEach(p => nv[p.slug] = out.reduce((a, o) => a + o.votes[p.slug], 0));
+      md.votes = nv; md.total_votes = out.reduce((a, o) => a + o.total, 0);   // the municipality is exactly the sum of its okrsky
+      S.simOk[code] = out;
+    }
+  }
   S.simMuni = simMuni;
   // rural-first reporting order: smallest baseline vote count reports first
   S.order = Object.keys(simMuni).sort((a,b) => muni[a].total_votes - muni[b].total_votes);
@@ -2736,9 +2777,29 @@ function isRevealed(code){
   return S.revealedSet.has(code);
 }
 
+/* a municipality with okrsky is fully counted only once its last okrsok has reported */
+function isComplete(code){
+  const S = state.sim;
+  if(state.mode !== 'simulator' || S.playbackState === 'idle' || S.playbackState === 'finished') return true;
+  if(!S.revealedSet.has(code)) return false;
+  const ok = S.simOk[code]; return !ok || (S.okrRev[code] || 0) >= ok.length;
+}
+function okrCounts(){
+  const S = state.sim; let total = 0, done = 0;
+  for(const c of Object.keys(S.simOk)){ const n = S.simOk[c].length; total += n; done += (S.playbackState === 'idle' || S.playbackState === 'finished') ? n : Math.min(n, S.okrRev[c] || 0); }
+  return { total, done, munis: Object.keys(S.simOk).length };
+}
 function muniVotesTotal(code){
   if(state.mode === 'simulator'){
-    const md = state.sim.simMuni[code];
+    const S = state.sim, md = S.simMuni[code];
+    if(md && S.simOk[code] && S.playbackState !== 'idle' && S.playbackState !== 'finished'){
+      const k = Math.min(S.simOk[code].length, S.okrRev[code] || 0);
+      if(k < S.simOk[code].length){
+        const votes = {}; PARTIES.forEach(p => votes[p.slug] = 0); let total = 0;
+        for(let i = 0; i < k; i++){ const o = S.simOk[code][i]; total += o.total; PARTIES.forEach(p => votes[p.slug] += o.votes[p.slug]); }
+        return { votes, total };
+      }
+    }
     return md ? {votes: md.votes, total: md.total_votes} : {votes:{}, total:0};
   }
   const m = CE().municipalities[code];
@@ -2748,12 +2809,14 @@ function muniVotesTotal(code){
 function aggregateCodes(list){
   const votes = {}; PARTIES.forEach(p => votes[p.slug]=0);
   let total = 0, reported = 0;
-  let ofTotal = 0;
+  let ofTotal = 0, okrDone = 0, okrTotal = 0;
   for(const code of list){
     if(!CE().municipalities[code]) continue;
     ofTotal++;
+    { const ok = state.mode === 'simulator' && state.sim.simOk[code];
+      if(ok){ okrTotal += ok.length; if(isRevealed(code)) okrDone += isComplete(code) ? ok.length : Math.min(ok.length, state.sim.okrRev[code] || 0); } }
     if(!isRevealed(code)) continue;
-    reported++;
+    if(isComplete(code)) reported++;
     const vt = muniVotesTotal(code);
     total += vt.total;
     for(const p of PARTIES) votes[p.slug] += (vt.votes[p.slug]||0);
@@ -2763,7 +2826,7 @@ function aggregateCodes(list){
   if(ab && list === MUNI_CODES && (state.mode !== 'simulator' || state.sim.playbackState === 'idle' || state.sim.playbackState === 'finished' || (reported >= ofTotal && ofTotal > 0))){
     total += ab.total_votes; for(const p of PARTIES) votes[p.slug] += (ab.votes[p.slug]||0);
   }
-  return { votes, total, reported, ofTotal };
+  return { votes, total, reported, ofTotal, okrDone, okrTotal };
 }
 
 function codesForSelection(sel){
@@ -2783,6 +2846,9 @@ function startPlayback(onTick, onDone){
   if(Object.keys(S.simMuni).length === 0) recomputeSimulation();
   cancelAnimationFrame(S.rafId);
   if(window.__ED_ORDERFN) S.order = window.__ED_ORDERFN(S);
+  S.units = [];
+  for(const code of S.order){ const ok = S.simOk[code]; if(ok) ok.forEach((o, k) => S.units.push({ code, k })); else S.units.push({ code }); }
+  S.okrRev = {}; S.revealedMunis = 0; S.okrDone = 0;
   S.playbackState = 'running';
   S.revealedSet = new Set();
   S.revealedIndex = 0;
@@ -2796,15 +2862,24 @@ function startPlayback(onTick, onDone){
     if(S.playbackState === 'paused'){ S.rafId = requestAnimationFrame(tick); return; }
     const elapsed = (now - S.startTime)/1000;
     const fraction = U.clamp(elapsed / S.duration, 0, 1);
-    const targetCount = Math.floor(fraction * S.order.length);
+    const targetCount = Math.floor(fraction * S.units.length);
     let changed = false;
     if(targetCount > S.revealedIndex){
       for(let i=S.revealedIndex; i<targetCount; i++){
-        const code = S.order[i];
+        const u = S.units[i], code = u.code;
         const md = S.simMuni[code];
         S.revealedSet.add(code);
-        S.runningTotal += md.total_votes;
-        for(const p of PARTIES) S.runningVotes[p.slug] += md.votes[p.slug];
+        if(u.k != null){                                  // one polling district reports
+          const o = S.simOk[code][u.k];
+          S.runningTotal += o.total;
+          for(const p of PARTIES) S.runningVotes[p.slug] += o.votes[p.slug];
+          S.okrRev[code] = (S.okrRev[code] || 0) + 1; S.okrDone++;
+          if(S.okrRev[code] >= S.simOk[code].length) S.revealedMunis++;
+        } else {
+          S.runningTotal += md.total_votes;
+          for(const p of PARTIES) S.runningVotes[p.slug] += md.votes[p.slug];
+          S.revealedMunis++;
+        }
         S.revealFlash[code] = now;
       }
       S.revealedIndex = targetCount;
@@ -2829,7 +2904,7 @@ function resumePlayback(){
   const S = state.sim;
   if(S.playbackState !== 'paused') return;
   const now = performance.now();
-  const elapsedFrac = S.revealedIndex / Math.max(1,S.order.length);
+  const elapsedFrac = S.revealedIndex / Math.max(1,S.units.length);
   S.startTime = now - elapsedFrac*S.duration*1000;
   S.playbackState = 'running';
 }
@@ -2838,7 +2913,7 @@ function resetPlayback(){
   cancelAnimationFrame(S.rafId);
   S.playbackState = 'idle';
   S.revealedSet = new Set();
-  S.revealedIndex = 0;
+  S.revealedIndex = 0; S.okrRev = {}; S.revealedMunis = 0; S.okrDone = 0;
   S.runningVotes = {}; PARTIES.forEach(p => S.runningVotes[p.slug]=0);
   S.runningTotal = 0;
   S.revealFlash = {};
@@ -2848,7 +2923,7 @@ function nMuniData(){ const m = CE().municipalities; let n = 0; for(const c of M
 window.__ED_STATE = {
   nMuniData,
   state, MUNI_CODES, CE, setElection, ruralSet, recomputeSimulation, randomizeSwings, resetSwings,
-  isRevealed, muniVotesTotal, aggregateCodes, codesForSelection,
+  isRevealed, isComplete, okrCounts, muniVotesTotal, aggregateCodes, codesForSelection,
   startPlayback, pausePlayback, resumePlayback, resetPlayback
 };
 })();
@@ -3244,6 +3319,8 @@ function renderMapFull(){
         : String(m.district_code) === drillMix.scopeCode;
     }
     let fillStyle;
+    // seam width eases from the thick overview weight (0.85) back to the original hairline (0.5) as the view reaches max zoom
+    const seamW = 0.5 + 0.35 * Math.max(0, 1 - Math.log(Math.max(proj.zoom, 1)) / Math.log(160));
     let hideSeams = isDistricts || isRegions;
     if(drillMix && !inDrillScope){
       const outerKey = drillMix.scopeKind === 'region' ? String(m.region_code) : String(m.district_code);
@@ -3289,7 +3366,7 @@ function renderMapFull(){
       // the real district/region borders are drawn afterwards as their own pass.
       drawGeom(geom, fillStyle, dimmed ? 0.32 : 1, fillStyle, dimmed ? 0.32 : 1, 1.2);
     } else {
-      drawGeom(geom, fillStyle, dimmed ? 0.32 : 1, mapSeamColor(), dimmed?0.35:0.65, 0.85);
+      drawGeom(geom, fillStyle, dimmed ? 0.32 : 1, mapSeamColor(), dimmed?0.35:0.65, seamW);
     }
   }
 
@@ -3366,7 +3443,7 @@ function renderMapFull(){
     }
   }
 
-  if(window.__ED_EXT2) window.__ED_EXT2.drawRoads(ctx, proj, w, h);
+  if(window.__ED_EXT2 && !(window.__ED_OKR_ACTIVE && window.__ED_OKR_ACTIVE())) window.__ED_EXT2.drawRoads(ctx, proj, w, h);
   // snapshot of everything below the hover/labels so hover can repaint cheaply
   try{
     if(!_snap) _snap = document.createElement('canvas');
@@ -3418,6 +3495,7 @@ function fillUnit(codes, style, alpha){
 function _vb(){ const [a,b] = proj.screenToLonLat(0,0), [c,d] = proj.screenToLonLat(canvas.width/dpr, canvas.height/dpr); return [Math.min(a,c),Math.min(b,d),Math.max(a,c),Math.max(b,d)]; }
 function _overlay(w, h, isShift){
   if(window.__ED_OKR_DRAW){ try{ window.__ED_OKR_DRAW(ctx, proj, isShift); }catch(e){} }
+  if(window.__ED_EXT2 && window.__ED_OKR_ACTIVE && window.__ED_OKR_ACTIVE()){ try{ window.__ED_EXT2.drawRoads(ctx, proj, w, h); }catch(e){} }
   if(state.hoverCode && M.MuniIndex[state.hoverCode]){
     const u = targetOf(state.hoverCode);
     if(u.level === 'municipality' || isShift){
@@ -3640,6 +3718,20 @@ function renderSelectionAndResults(){
   statWinnerEl.style.color = winnerParty ? winnerParty.color : '';
   statMarginEl.textContent = an.total>0 ? U.fmtPct(an.marginPct) : '–';
 
+  { // counted bars: municipalities, and okrsky wherever the selection contains any
+    const bars = document.getElementById('countBars'), on = state.mode === 'simulator' && state.sim.playbackState !== 'idle';
+    bars.hidden = !on;
+    if(on){
+      const sk = document.documentElement.lang !== 'en', pc = (a, b) => b ? Math.round(100 * a / b) + '%' : '0%';
+      document.getElementById('cbMuniK').textContent = sk ? 'Obce' : 'Municip.';
+      document.getElementById('cbMuniFill').style.width = pc(agg.reported, agg.ofTotal);
+      document.getElementById('cbMuniV').textContent = U.fmtNum(agg.reported) + ' / ' + U.fmtNum(agg.ofTotal);
+      const row = document.getElementById('cbOkrRow'); row.style.display = agg.okrTotal ? '' : 'none';
+      document.getElementById('cbOkrK').textContent = sk ? 'Okrsky' : 'Districts';
+      document.getElementById('cbOkrFill').style.width = pc(agg.okrDone, agg.okrTotal);
+      document.getElementById('cbOkrV').textContent = U.fmtNum(agg.okrDone) + ' / ' + U.fmtNum(agg.okrTotal);
+    }
+  }
   resultsSubEl.textContent = state.mode==='simulator' ? `${agg.reported} / ${agg.ofTotal} ${U.L('munis_counted')}` : `${U.fmtNum(agg.ofTotal)} ${U.L('munis_of')}`;
 
   const maxPct = an.rows.length ? an.rows[0].pct : 1;
@@ -3907,8 +3999,9 @@ function zoomToSelection0(){
   else{
     const codesList = ST.codesForSelection(sel);
     let bb = M.bboxForCodes(codesList);
-    if(sel.level === 'municipality' && window.__ED_OKR_FOCUS){ const f = window.__ED_OKR_FOCUS(sel.code); if(f) bb = f; }
-    const pad = sel.level === 'municipality' ? 0.55 : 0.82;
+    let okrFocus = false;
+    if(sel.level === 'municipality' && window.__ED_OKR_FOCUS){ const f = window.__ED_OKR_FOCUS(sel.code); if(f){ bb = f; okrFocus = true; } }
+    const pad = okrFocus ? 0.72 : (sel.level === 'municipality' ? 0.55 : 0.82);   // a town with okrsky fills the map instead of sitting small in the middle
     proj.fitBBox(bb[0], bb[1], bb[2], bb[3], pad);
   }
 }
@@ -4104,10 +4197,14 @@ function setControlsDisabled(disabled){
   $('btnRandomize').disabled = disabled;
   $('btnResetSwings').disabled = disabled;
 }
+function playbackLabel(suffix){
+  const S = state.sim, oc = ST.okrCounts(), sk = document.documentElement.lang !== 'en';
+  return `${S.revealedMunis} / ${S.order.length} ${suffix}` + (oc.total && S.playbackState !== 'idle' ? ` · ${sk ? 'okrsky' : 'districts'} ${oc.done} / ${oc.total}` : '');
+}
 function onPlaybackTick(fraction, changed){
   RENDER.renderReportingBanner(fraction);
   $('playbackFill').style.width = (fraction*100) + '%';
-  $('playbackTime').textContent = `${state.sim.revealedIndex} / ${state.sim.order.length} ${U.L('munis_of')}`;
+  $('playbackTime').textContent = playbackLabel(U.L('munis_of'));
   if(changed){
     RENDER.renderLegend();
     RENDER.renderSelectionAndResults();
@@ -4482,7 +4579,7 @@ function wireSearch(){
       })
       .slice(0, 9);
     let st = []; try{ st = streetMode ? ((window.__ED_OKR_FIND && window.__ED_OKR_FIND(input.value.trim())) || []) : []; }catch(e){ st = []; }
-    if(streetMode && st.length === 0){ results.innerHTML = `<div class="okr-note">${sk() ? 'Žiadna zhoda. Ulice sú k dispozícii len pre mestá s okrskovými hranicami (Bratislava-Petržalka, Ružinov a Nové Mesto, Žilina, Nitra, Prešov, Martin, Trenčín, Levice, Trnava, Prievidza, Poprad, Zvolen, Považská Bystrica, Levoča).' : 'No match. Streets are only available for towns with okrsok boundaries (Bratislava-Petržalka, Ružinov and Nové Mesto, Žilina, Nitra, Prešov, Martin, Trenčín, Levice, Trnava, Prievidza, Poprad, Zvolen, Považská Bystrica, Levoča).'}</div>`; results.classList.add('open'); return; }
+    if(streetMode && st.length === 0){ results.innerHTML = `<div class="okr-note">${sk() ? 'Žiadna zhoda. Ulice sú k dispozícii len pre mestá s okrskovými hranicami (Bratislava-Petržalka, Ružinov, Dúbravka, Nové Mesto a Staré Mesto, Žilina, Nitra, Prešov, Martin, Trenčín, Levice, Trnava, Prievidza, Poprad, Zvolen, Považská Bystrica, Komárno, Dúbravka, Liptovský Mikuláš, Levoča).' : 'No match. Streets are only available for towns with okrsok boundaries (Bratislava-Petržalka, Ružinov, Dúbravka, Nové Mesto and Staré Mesto, Žilina, Nitra, Prešov, Martin, Trenčín, Levice, Trnava, Prievidza, Poprad, Zvolen, Považská Bystrica, Komárno, Dúbravka, Liptovský Mikuláš, Levoča).'}</div>`; results.classList.add('open'); return; }
     if(matches.length === 0 && st.length === 0){ results.classList.remove('open'); results.innerHTML=''; return; }
     const escH = x => String(x).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
     results.innerHTML = matches.map(m =>
@@ -4785,7 +4882,7 @@ function refreshDynamicLanguageBits(){
   if(state.sim.playbackState === 'idle'){
     $('playbackTime').textContent = `0 / ${ST.nMuniData()} ${munisSuffix}`;
   } else {
-    $('playbackTime').textContent = `${state.sim.revealedIndex} / ${state.sim.order.length} ${munisSuffix}`;
+    $('playbackTime').textContent = playbackLabel(munisSuffix);
   }
   fullRender();
 }
@@ -8415,7 +8512,12 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) addEvent
 </script>
 
 <style id="okrskyCss">
-#okrskyPanel .ok-list{display:flex;flex-direction:column;gap:6px;max-height:420px;overflow:auto;padding:2px}
+#okrChip{position:absolute;left:12px;top:78px;z-index:6;display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border-radius:999px;border:1px solid var(--line);background:var(--bg-panel);color:var(--text-primary);font:600 12.5px var(--font-mono,ui-monospace,monospace);cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.18);min-height:38px}
+#okrChip b{background:var(--text-primary);color:var(--bg-panel);border-radius:999px;padding:1px 8px}
+#okrChip:hover,#okrChip:focus-visible{border-color:var(--text-secondary)}
+#okrChip.hidden{display:none}
+#okrskyPanel{scroll-margin-top:12px}
+#okrskyPanel .ok-list{display:flex;flex-direction:column;gap:6px;max-height:clamp(300px,calc(100vh - 430px),720px);overflow:auto;padding:2px}
 #okrskyPanel .ok-row{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:left;background:var(--bg-panel-2);border:1px solid var(--line);border-radius:8px;padding:7px 10px;color:var(--text-primary);cursor:pointer;font:inherit}
 #okrskyPanel .ok-row:hover,#okrskyPanel .ok-row:focus-visible{border-color:var(--text-secondary)}
 #okrskyPanel .ok-n{font:600 12px ui-monospace,monospace;color:var(--text-secondary)}
@@ -8435,7 +8537,7 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) addEvent
 #okrskyPanel .ok-st{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
 #okrskyPanel .ok-st h3{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--text-secondary);margin:0 0 6px}
 #okrskyPanel .ok-st h3 span{font:11px ui-monospace,monospace;color:var(--text-tertiary);margin-left:4px}
-#okrskyPanel .ok-st p{margin:0;font-size:12.5px;line-height:1.55;color:var(--text-primary);max-height:190px;overflow:auto;overscroll-behavior:contain}
+#okrskyPanel .ok-st p{margin:0;font-size:12.5px;line-height:1.55;color:var(--text-primary);max-height:clamp(180px,calc(100vh - 560px),420px);overflow:auto;overscroll-behavior:contain}
 #okrskyPanel .ok-vn{font-size:12px;color:var(--text-secondary);margin-bottom:6px}
 #okrskyPanel .ok-stn{font-size:10.5px;color:var(--text-tertiary);margin-top:6px}
 </style>
@@ -8447,15 +8549,26 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) addEvent
   if(!ST || !U || !bc || !rl) return;
   const host = rl.closest('.panel');
   const panel = document.createElement('div'); panel.className = 'panel hidden'; panel.id = 'okrskyPanel';
-  host.parentNode.insertBefore(panel, host.nextSibling);
+  const top = document.querySelector('.side-col .selection-card') || host;
+  top.parentNode.insertBefore(panel, top.nextSibling);          // right under the selection card: no scrolling past Výsledky to find it
+  const stage = document.getElementById('mapStage'); let chip = null;
+  if(stage){ chip = document.createElement('button'); chip.type = 'button'; chip.id = 'okrChip'; chip.className = 'hidden';
+    chip.addEventListener('click', () => { panel.scrollIntoView({ behavior: 'smooth', block: 'start' }); const f = panel.querySelector('.ok-row, .ok-back'); if(f) setTimeout(() => f.focus({ preventScroll: true }), 350); });
+    stage.appendChild(chip); }
   let detail = null, lastKey = '';
   const en = () => document.documentElement.lang === 'en';
   const T = (sk, e) => en() ? e : sk;
   const nf = n => new Intl.NumberFormat(en() ? 'en' : 'sk').format(n);
   const pf = x => U.fmtPct ? U.fmtPct(x) : x.toFixed(1).replace('.', ',') + ' %';
   const data = () => {
-    const sel = ST.state.selection; if(sel.level !== 'municipality' || ST.state.mode === 'simulator') return null;
+    const sel = ST.state.selection; if(sel.level !== 'municipality') return null;
     const ds = OK[ST.CE().id]; if(!ds) return null;
+    if(ST.state.mode === 'simulator'){           // okrsky are the simulator's base unit: show the simulated districts, only the counted ones filled in
+      const S = ST.state.sim, ok = S.simOk && S.simOk[String(sel.code)]; if(!ok) return null;
+      const done = (S.playbackState === 'idle' || S.playbackState === 'finished') ? ok.length : Math.min(ok.length, S.okrRev[String(sel.code)] || 0);
+      const rows = ok.map((o, i) => [o.n].concat(ds.order.map(sl => i < done ? (o.votes[sl] || 0) : 0)));
+      return { ds, rows, sel, sim: true, done };
+    }
     const rows = ds.muni[String(sel.code)]; if(!rows) return null;
     return { ds, rows, sel };
   };
@@ -8475,26 +8588,28 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) addEvent
   function render(){
     const d = data();
     const key = d ? d.sel.code + '|' + ST.CE().id + '|' + detail : '';
-    if(!d){ panel.classList.add('hidden'); detail = null; decorateCrumbs(); return; }
+    if(!d){ panel.classList.add('hidden'); if(chip) chip.classList.add('hidden'); detail = null; decorateCrumbs(); return; }
     panel.classList.remove('hidden');
+    if(chip){ chip.classList.remove('hidden'); chip.innerHTML = '<b>' + d.rows.length + '</b> ' + T('okrskov · zoznam','districts · list') + ' ›'; }
     const m = U.GEO.municipalities[d.sel.code];
-    const head = `<div class="panel-head"><h2>${T('Okrsky','Polling districts')}</h2><span class="sub">${m.name} · ${d.rows.length} ${T('okrskov','districts')}</span></div>`;
+    const head = `<div class="panel-head"><h2>${T('Okrsky','Polling districts')}</h2><span class="sub">${m.name} · ${d.sim ? d.done + ' / ' + d.rows.length + ' ' + T('okrskov sčítaných','districts counted') : d.rows.length + ' ' + T('okrskov','districts')}</span></div>`;
     let body;
     if(detail == null){
       body = `<div class="panel-body"><div class="ok-list" role="list">` + d.rows.map(r => {
         const { list, total } = rank(d.ds, r); const w = list[0];
+        if(!w) return `<button class="ok-row" role="listitem" data-okr="${r[0]}" disabled style="opacity:.55"><span class="ok-n">${String(r[0]).padStart(2,'0')}</span><span class="ok-bar"></span><span class="ok-win">${T('čaká','pending')}</span></button>`;
         return `<button class="ok-row" role="listitem" data-okr="${r[0]}" aria-label="${T('Okrsok','District')} ${r[0]}: ${nm(w.slug)} ${pf(w.v/total*100)}">
           <span class="ok-n">${String(r[0]).padStart(2,'0')}</span>${bar(list, total)}
           <span class="ok-win"><b style="background:${col(w.slug)}"></b>${pf(w.v/total*100)}</span></button>`;
       }).join('') + `</div><div class="ok-meta">${T('Platné hlasy podľa okrskov, NRSR 2023. Kliknutím zobrazíte výsledky okrsku.','Valid votes by polling district, NRSR 2023. Click for the district results.')}${geoOf() ? T(' Hranice na mape sú rekonštruované z adries, preto približné.' + (Object.values(geoOf().g.okr).some(z => z.grp) ? ' Okrsky v jednej zóne sú na mape spolu, lebo zdroj ich neuvádza zvlášť.' : ''),' Map boundaries are reconstructed from addresses and therefore approximate.' + (Object.values(geoOf().g.okr).some(z => z.grp) ? ' Districts sharing one zone are shown together because the source does not list them separately.' : '')) : ''}</div></div>`;
     } else {
       const r = rowOf(d, detail); if(!r){ detail = null; return render(); }
-      const { list, total } = rank(d.ds, r), top = list[0].v;
+      const { list, total } = rank(d.ds, r); if(!list.length){ detail = null; return render(); } const top = list[0].v;
       body = `<div class="panel-body"><button class="ok-back" type="button">← ${T('Všetky okrsky','All districts')}</button>
         <div class="ok-d">` + list.slice(0, 10).map(x => `<div class="nm"><b style="background:${col(x.slug)}"></b><span>${nm(x.slug)}</span></div><div class="v">${nf(x.v)}</div><div class="v"><b>${pf(x.v/total*100)}</b></div><div class="tr"><i style="width:${(x.v/top*100).toFixed(1)}%;background:${col(x.slug)}"></i></div>`).join('') + `</div>
         <div class="ok-meta">${T('Okrsok','District')} ${lab(detail)} · ${nf(total)} ${T('platných hlasov','valid votes')}</div>${stHtml(detail)}</div>`;
     }
-    if(panel._k !== key + body.length){ panel.innerHTML = head + body; panel._k = key + body.length; }
+    if(panel._b !== head + body){ panel.innerHTML = head + body; panel._b = head + body; }
     decorateCrumbs();
   }
   function decorateCrumbs(){
@@ -8540,11 +8655,12 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) addEvent
   const winnerCol = (d, n) => {
     const r = rowOf(d, n); if(!r) return '#888';
     const votes = {}; let tot = 0; d.ds.order.forEach((slug, i) => { votes[slug] = r[i+1]; tot += r[i+1]; });
-    if(!tot) return '#888';
+    if(!tot) return d.sim ? (document.documentElement.getAttribute('data-theme') === 'light' ? '#E2E2DF' : '#2A2F38') : '#888';   // uncounted okrsky look like uncounted municipalities
     try{ const an = U.analyzeVotes(votes, tot); return U.shadeForMargin(col(an.winnerSlug), an.marginPct, false); }catch(e){ return col(rank(d.ds, r).list[0].slug); }
   };
   const polys = geom => geom.type === 'Polygon' ? [geom.coordinates] : geom.coordinates;
   function path(ctx, proj, geom){ ctx.beginPath(); for(const rings of polys(geom)) for(const ring of rings){ ring.forEach((c, i) => { const [x, y] = proj.toScreen(c[0], c[1]); if(i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }); ctx.closePath(); } }
+  window.__ED_OKR_ACTIVE = () => !!geoOf();
   window.__ED_OKR_DRAW = (ctx, proj) => {
     const G = geoOf(); if(!G) return;
     const cs = getComputedStyle(document.documentElement), line = cs.getPropertyValue('--bg-panel').trim() || '#fff';
@@ -8562,8 +8678,15 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) addEvent
     return null;
   }
   const redraw = () => { try{ R.renderHover(); }catch(e){} };
-  window.__ED_OKR_FOCUS = code => { if(ST.state.mode === 'simulator') return null; const g = ((window.ED_DATA.okrskyGeo || {})[ST.CE().id] || {})[String(code)]; return g && g.meta.focus; };
-  const flyTo = n => { const G = geoOf(); const v = G && (G.g.okr[String(n)] || Object.values(G.g.okr).find(z => z.grp && z.grp.includes(n))); if(!v || !v.fb) return; let [x0, y0, x1, y1] = v.fb; if(x1 - x0 < 0.008){ const m = (x0 + x1) / 2; x0 = m - 0.004; x1 = m + 0.004; } if(y1 - y0 < 0.005){ const m = (y0 + y1) / 2; y0 = m - 0.0025; y1 = m + 0.0025; } /* very small zones: keep a street-level view */ const f = () => R.proj.fitBBox(x0, y0, x1, y1, 0.7); try{ window.__ED_EXT2 ? window.__ED_EXT2.camera(f) : f(); R.renderMap(); }catch(e){} };
+  window.__ED_OKR_FOCUS = code => { if(ST.state.mode === 'simulator' && !(ST.state.sim.simOk && ST.state.sim.simOk[String(code)])) return null; const g = ((window.ED_DATA.okrskyGeo || {})[ST.CE().id] || {})[String(code)]; return g && g.meta.focus; };
+  /* box to fly to: the main body of the zone, not the far-flung address points that stretched the old box and made the view zoom out */
+  const coreBox = v => {
+    const parts = polys(v.g).map(rings => { const r = rings[0]; let a = 0, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for(let i = 0, j = r.length - 1; i < r.length; j = i++){ a += (r[j][0] + r[i][0]) * (r[j][1] - r[i][1]); x0 = Math.min(x0, r[i][0]); x1 = Math.max(x1, r[i][0]); y0 = Math.min(y0, r[i][1]); y1 = Math.max(y1, r[i][1]); } return { a: Math.abs(a), b: [x0, y0, x1, y1] }; });
+    const big = Math.max(...parts.map(p => p.a)); const keep = parts.filter(p => p.a >= big * 0.25);
+    const bb = keep.reduce((m, p) => [Math.min(m[0], p.b[0]), Math.min(m[1], p.b[1]), Math.max(m[2], p.b[2]), Math.max(m[3], p.b[3])], [1e9, 1e9, -1e9, -1e9]);
+    const f = v.fb || bb; return [Math.max(bb[0], f[0]), Math.max(bb[1], f[1]), Math.min(bb[2], f[2]), Math.min(bb[3], f[3])].map((x, i, a) => (a[2] > a[0] && a[3] > a[1]) ? x : bb[i]);
+  };
+  const flyTo = n => { const G = geoOf(); const v = G && (G.g.okr[String(n)] || Object.values(G.g.okr).find(z => z.grp && z.grp.includes(n))); if(!v || !v.fb) return; let [x0, y0, x1, y1] = coreBox(v); if(x1 - x0 < 0.008){ const m = (x0 + x1) / 2; x0 = m - 0.004; x1 = m + 0.004; } if(y1 - y0 < 0.005){ const m = (y0 + y1) / 2; y0 = m - 0.0025; y1 = m + 0.0025; } /* very small zones: keep a street-level view */ const f = () => { const z0 = R.proj.zoom, px = R.proj.panX, py = R.proj.panY; R.proj.fitBBox(x0, y0, x1, y1, 0.85); /* never leave a closer view for a wider one: keep the current zoom when the zone still fits in it */ if(z0 > R.proj.zoom){ const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, a = R.proj.toScreen(x0, y1), c2 = R.proj.toScreen(x1, y0); const wFit = Math.abs(c2[0] - a[0]) * (z0 / R.proj.zoom), hFit = Math.abs(c2[1] - a[1]) * (z0 / R.proj.zoom); if(wFit < R.proj.cw * 0.95 && hFit < R.proj.ch * 0.95){ const [bx, by] = R.proj.baseXY(cx, cy); R.proj.zoom = z0; R.proj.panX = R.proj.cw / 2 - bx * z0; R.proj.panY = R.proj.ch / 2 - by * z0; } } }; try{ window.__ED_EXT2 ? window.__ED_EXT2.camera(f) : f(); R.renderMap(); }catch(e){} };
   window.__ED_OKR_TAP = (x, y) => { const n = hit(x, y); if(n == null) return false; detail = n; panel._k = ''; render(); redraw(); return true; };
   canvas.addEventListener('mousemove', e => {
     const r = canvas.getBoundingClientRect(), n = hit(e.clientX - r.left, e.clientY - r.top), d = data();
@@ -8583,6 +8706,7 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) addEvent
   canvas.addEventListener('mouseleave', () => { if(hoverOk != null){ hoverOk = null; redraw(); } });
   panel.addEventListener('mouseover', e => { const r = e.target.closest('.ok-row'); const n = r ? +r.dataset.okr : null; if(n !== hoverOk && geoOf()){ hoverOk = n; redraw(); } });
   panel.addEventListener('mouseleave', () => { if(hoverOk != null){ hoverOk = null; redraw(); } });
+  setInterval(() => { try{ if(ST.state.mode === 'simulator'){ if(!panel.classList.contains('hidden') || ST.state.selection.level === 'municipality') render(); } }catch(e){} }, 350);
   window.__ED_OKRSKY = { open: n => { detail = n; panel._k = ''; render(); flyTo(n); }, render };
   /* street / address lookup: which okrsok does "Hlavná 12" belong to?  Works on the street lists stored with the boundaries. */
   const okNm = x => U.normalize(x).replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter(t => t && (t.length > 1 || /\d/.test(t))).join(' ');
