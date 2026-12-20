@@ -2057,6 +2057,11 @@ main.layout>.pm-section{grid-column:1/-1;width:100%;max-width:none;margin:0;padd
 <script src="data/okrsky/geo_komarno_nrsr2023.js"></script>
 <script src="data/okrsky/geo_dubravka_nrsr2023.js"></script>
 <script src="data/okrsky/geo_liptmikulas_nrsr2023.js"></script>
+<script src="data/okrsky/geo_kosicezapad_nrsr2023.js"></script>
+<script src="data/okrsky/geo_humenne_nrsr2023.js"></script>
+<script src="data/okrsky/geo_dunajskastreda_nrsr2023.js"></script>
+<script src="data/okrsky/geo_lucenec_nrsr2023.js"></script>
+<script src="data/okrsky/geo_bardejov_nrsr2023.js"></script>
 <script src="data/elections/nrsr2020.js"></script>
 <script src="data/elections/prez2024_kolo1.js"></script>
 <script src="data/elections/prez2024_kolo2.js"></script>
@@ -4579,7 +4584,7 @@ function wireSearch(){
       })
       .slice(0, 9);
     let st = []; try{ st = streetMode ? ((window.__ED_OKR_FIND && window.__ED_OKR_FIND(input.value.trim())) || []) : []; }catch(e){ st = []; }
-    if(streetMode && st.length === 0){ results.innerHTML = `<div class="okr-note">${sk() ? 'Žiadna zhoda. Ulice sú k dispozícii len pre mestá s okrskovými hranicami (Bratislava-Petržalka, Ružinov, Dúbravka, Nové Mesto a Staré Mesto, Žilina, Nitra, Prešov, Martin, Trenčín, Levice, Trnava, Prievidza, Poprad, Zvolen, Považská Bystrica, Komárno, Dúbravka, Liptovský Mikuláš, Levoča).' : 'No match. Streets are only available for towns with okrsok boundaries (Bratislava-Petržalka, Ružinov, Dúbravka, Nové Mesto and Staré Mesto, Žilina, Nitra, Prešov, Martin, Trenčín, Levice, Trnava, Prievidza, Poprad, Zvolen, Považská Bystrica, Komárno, Dúbravka, Liptovský Mikuláš, Levoča).'}</div>`; results.classList.add('open'); return; }
+    if(streetMode && st.length === 0){ results.innerHTML = `<div class="okr-note">${sk() ? 'Žiadna zhoda. Ulice sú k dispozícii len pre mestá s okrskovými hranicami (Bratislava-Petržalka, Ružinov, Dúbravka, Nové Mesto a Staré Mesto, Žilina, Nitra, Prešov, Martin, Trenčín, Levice, Trnava, Prievidza, Poprad, Zvolen, Považská Bystrica, Komárno, Dúbravka, Liptovský Mikuláš, Košice-Západ, Humenné, Dunajská Streda, Lučenec, Bardejov, Levoča).' : 'No match. Streets are only available for towns with okrsok boundaries (Bratislava-Petržalka, Ružinov, Dúbravka, Nové Mesto and Staré Mesto, Žilina, Nitra, Prešov, Martin, Trenčín, Levice, Trnava, Prievidza, Poprad, Zvolen, Považská Bystrica, Komárno, Dúbravka, Liptovský Mikuláš, Košice-Západ, Humenné, Dunajská Streda, Lučenec, Bardejov, Levoča).'}</div>`; results.classList.add('open'); return; }
     if(matches.length === 0 && st.length === 0){ results.classList.remove('open'); results.innerHTML=''; return; }
     const escH = x => String(x).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
     results.innerHTML = matches.map(m =>
