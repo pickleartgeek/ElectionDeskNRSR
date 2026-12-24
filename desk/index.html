@@ -366,6 +366,24 @@ main.layout{
   padding:10px 16px;
   flex-wrap:wrap;
 }
+/* demographic metric picker: one button + a two-step popover (category chips, then the metrics in that category) */
+#demoPickBtn{display:none;align-items:center;gap:6px;max-width:260px;padding:6px 10px;border:1px solid var(--line);border-radius:7px;background:var(--bg-panel-2);color:var(--text-primary);font:inherit;font-size:12px;cursor:pointer;}
+#demoPickBtn.on{display:inline-flex;}
+#demoPickBtn b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+#demoPickBtn small{color:var(--text-tertiary);font-size:10px;text-transform:uppercase;letter-spacing:.06em;white-space:nowrap;}
+#demoPickPop{position:fixed;z-index:400;width:min(440px,calc(100vw - 20px));max-height:min(420px,70vh);display:none;flex-direction:column;background:var(--bg-panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 14px 40px rgba(0,0,0,.28);}
+#demoPickPop.open{display:flex;}
+#demoPickPop .dpp-cats{display:flex;flex-wrap:wrap;gap:5px;padding:10px 10px 8px;border-bottom:1px solid var(--line);}
+#demoPickPop .dpp-cat, #demoPickPop .dpp-m{border:1px solid var(--line);background:var(--bg-panel-2);color:var(--text-secondary);border-radius:999px;padding:5px 10px;font:inherit;font-size:11.5px;cursor:pointer;}
+#demoPickPop .dpp-cat.active{background:var(--accent-blue);border-color:var(--accent-blue);color:#fff;}
+#demoPickPop .dpp-list{display:flex;flex-wrap:wrap;gap:6px;padding:10px;overflow:auto;}
+#demoPickPop .dpp-m{border-radius:8px;padding:7px 11px;font-size:12.5px;}
+#demoPickPop .dpp-m.active{border-color:var(--accent-blue);color:var(--text-primary);box-shadow:inset 0 0 0 1px var(--accent-blue);font-weight:600;}
+#demoPickPop .dpp-m:hover, #demoPickPop .dpp-cat:not(.active):hover{color:var(--text-primary);}
+#layerSeg, #detailSeg{flex:0 0 auto;}
+#detailSeg.dim{opacity:.45;}
+#layerSeg button.hidden{display:none;}
+@media (max-width:760px){ #layerSeg button, #detailSeg button{padding-left:8px;padding-right:8px;} }
 .seg{
   display:flex;
   background:var(--bg-panel-2);
@@ -895,6 +913,22 @@ input[type=range].rural::-webkit-slider-thumb{background:var(--accent-rural);box
   .map-col{position:static;}
   .map-stage{height:480px;}
 }
+
+/* tablet: header + sec-nav + breadcrumb + toolbar + map fill one screen, so the whole map is in view without scrolling a little */
+@media (min-width:641px) and (max-width:1180px){
+  main.layout{padding-top:10px}
+  .map-col{min-height:calc(100svh - var(--hdr-h) - 50px - 20px)}
+  .map-col>.map-stage{flex:1 1 auto;height:auto;min-height:440px}
+}
+
+/* UX pass: cap dead map space, hint that the tab bar scrolls */
+@media (max-width:640px){
+  .map-col>.map-stage,.map-stage{height:min(440px,112vw)}
+  .sec-nav{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent)}
+}
+@media (min-width:641px) and (max-width:1180px) and (orientation:portrait){
+  .map-col>.map-stage{max-height:max(440px,80vw)}
+}
 @media (max-width:640px){
   header.topbar{flex-wrap:wrap;gap:10px;padding:10px 14px;}
   .brand h1{font-size:20px;}
@@ -1072,6 +1106,10 @@ html[data-theme="light"] .map-legend{background:rgba(255,255,255,.88);border-col
 /* ---------- demographic profile panel ---------- */
 .demo-profile{padding:4px 16px 16px;}
 .demo-profile .dp-dim{margin-top:12px;}
+.demo-profile .dp-dim h3{cursor:pointer;user-select:none;}
+.demo-profile .dp-dim h3::after{content:'▾';float:right;opacity:.55;font-size:11px;}
+.demo-profile .dp-dim.closed h3::after{content:'▸';}
+.demo-profile .dp-dim.closed > :not(h3){display:none;}
 .demo-profile .dp-dim h3{
   margin:0 0 6px;font-family:var(--font-mono);font-size:9.5px;font-weight:500;
   text-transform:uppercase;letter-spacing:.08em;color:var(--text-tertiary);
@@ -1112,7 +1150,7 @@ html[data-theme="light"] .map-legend{background:rgba(255,255,255,.88);border-col
 .demo-chip .on{width:6px;height:6px;border-radius:50%;background:var(--accent-amber);margin-left:1px;}
 .demo-more{font-family:var(--font-mono);font-size:11px;background:var(--bg-panel-2);border:1px solid var(--line);
   color:var(--text-primary);border-radius:999px;padding:4px 8px;outline:none;}
-.demo-dim-title{
+.demo-dim-title{cursor:pointer;user-select:none;
   font-family:var(--font-mono);font-size:9.5px;text-transform:uppercase;letter-spacing:.08em;
   color:var(--text-tertiary);margin:14px 0 6px;
 }
@@ -1314,7 +1352,7 @@ html[data-theme="light"] .map-legend{background:rgba(255,255,255,.88);border-col
 
 #livePollsPanel{grid-column:span 2;}
 #livePollsPanel .lp-two{display:grid;grid-template-columns:minmax(260px,.85fr) minmax(0,1.15fr);gap:22px;align-items:start;}
-#pollTracker{--tk-ink:var(--text-primary);--tk-mut:var(--text-tertiary);--tk-bg:var(--bg-panel,#fff);--tk-h:290px;}
+#pollTracker{--tk-ink:var(--text-primary);--tk-mut:var(--text-tertiary);--tk-bg:var(--bg-panel,#fff);--tk-h:210px;}
 .lp-tk-h{font-family:var(--font-mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-tertiary);margin:2px 0 8px;}
 #demoProfilePanel{grid-column:1/-1;}
 #demoProfilePanel .demo-profile{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:6px 30px;align-content:start;}
@@ -1872,7 +1910,9 @@ main.layout>.pm-section{grid-column:1/-1;width:100%;max-width:none;margin:0;padd
             <div class="stat-box"><div class="k" data-i18n="stat_margin">Náskok</div><div class="v" id="statMargin">–</div></div>
           </div>
           <div class="count-bars" id="countBars" hidden>
-            <div class="cb-row"><span class="cb-k" id="cbMuniK">Obce</span><div class="cb-bar"><div class="cb-fill" id="cbMuniFill"></div></div><span class="cb-v" id="cbMuniV"></span></div>
+            <div class="cb-row" id="cbRegRow" style="display:none"><span class="cb-k" id="cbRegK">Kraje</span><div class="cb-bar"><div class="cb-fill" id="cbRegFill"></div></div><span class="cb-v" id="cbRegV"></span></div>
+            <div class="cb-row" id="cbDisRow" style="display:none"><span class="cb-k" id="cbDisK">Okresy</span><div class="cb-bar"><div class="cb-fill" id="cbDisFill"></div></div><span class="cb-v" id="cbDisV"></span></div>
+            <div class="cb-row" id="cbMuniRow"><span class="cb-k" id="cbMuniK">Obce</span><div class="cb-bar"><div class="cb-fill" id="cbMuniFill"></div></div><span class="cb-v" id="cbMuniV"></span></div>
             <div class="cb-row" id="cbOkrRow"><span class="cb-k" id="cbOkrK">Okrsky</span><div class="cb-bar"><div class="cb-fill" id="cbOkrFill"></div></div><span class="cb-v" id="cbOkrV"></span></div>
           </div>
         </div>
@@ -1906,6 +1946,8 @@ main.layout>.pm-section{grid-column:1/-1;width:100%;max-width:none;margin:0;padd
         <p class="sub" data-i18n="abroad_note" style="margin:10px 0 0;font-size:11px;line-height:1.45;opacity:.8"></p>
       </div>
 
+      <div class="panel hidden" id="matchPanel"></div>
+
       <div class="panel hidden" id="simPanel">
         <div class="panel-head"><h2 data-i18n="sim_title">Simulátor volebnej noci</h2><span class="sub" data-i18n="sim_sub">univerzálny posun (UNS)</span>
           <button class="poll-toggle-btn" id="pollToggle" data-i18n="poll_toggle">📊 Prieskumy</button>
@@ -1916,8 +1958,8 @@ main.layout>.pm-section{grid-column:1/-1;width:100%;max-width:none;margin:0;padd
           <div class="cs-head"><h3 data-i18n="sec_playback">Priebeh volebnej noci</h3><span class="chev">▾</span></div>
           <div class="cs-body">
             <div class="field">
-              <div class="f-label"><span data-i18n="field_duration">Dĺžka sčítavania</span><span class="f-val-wrap"><input type="number" class="f-val-input" id="durationVal" value="22" min="5" max="90" step="1"><span class="f-unit">s</span></span></div>
-              <input type="range" id="duration" min="5" max="90" step="1" value="22">
+              <div class="f-label"><span data-i18n="field_duration">Dĺžka sčítavania</span><span class="f-val-wrap"><input type="number" class="f-val-input" id="durationVal" value="22" min="5" max="300" step="1"><span class="f-unit">s</span></span></div>
+              <input type="range" id="duration" min="5" max="300" step="1" value="22">
             </div>
             <div class="tiny-note" data-i18n="playback_note">Ako v realite: malé vidiecke obce hlásia výsledky ako prvé, veľké mestá najneskôr.</div>
             <div class="btn-row" style="margin-top:12px;">
@@ -2062,12 +2104,17 @@ main.layout>.pm-section{grid-column:1/-1;width:100%;max-width:none;margin:0;padd
 <script src="data/okrsky/geo_dunajskastreda_nrsr2023.js"></script>
 <script src="data/okrsky/geo_lucenec_nrsr2023.js"></script>
 <script src="data/okrsky/geo_bardejov_nrsr2023.js"></script>
+<script src="data/okrsky/geo_piestany_nrsr2023.js"></script>
+<script src="data/okrsky/geo_topolcany_nrsr2023.js"></script>
+<script src="data/okrsky/geo_raca_nrsr2023.js"></script>
+<script src="data/okrsky/geo_vrakuna_nrsr2023.js"></script>
 <script src="data/elections/nrsr2020.js"></script>
 <script src="data/elections/prez2024_kolo1.js"></script>
 <script src="data/elections/prez2024_kolo2.js"></script>
 <script src="data/elections/prez2019_kolo1.js"></script>
 <script src="data/elections/prez2019_kolo2.js"></script>
 <script src="data/demo.js"></script>
+<script src="data/census2.js"></script>
 <script>
 /* ============================================================
    NRSR ELECTION DESK — application logic
@@ -2602,6 +2649,7 @@ const MUNI_CODES = Object.keys(GEO.municipalities); // stable across elections
 const state = {
   electionId: 'nrsr2023',
   mode: 'explorer',            // 'explorer' | 'simulator'
+  layerDetail: 'muni',        // level of detail for the dots and shift layers: 'muni' | 'district' | 'region'
   mapMode: 'choropleth',       // 'choropleth' | 'dots' | 'districts' | 'regions'
   selection: { level:'national', code:null },
   hoverCode: null,
@@ -2794,6 +2842,15 @@ function okrCounts(){
   for(const c of Object.keys(S.simOk)){ const n = S.simOk[c].length; total += n; done += (S.playbackState === 'idle' || S.playbackState === 'finished') ? n : Math.min(n, S.okrRev[c] || 0); }
   return { total, done, munis: Object.keys(S.simOk).length };
 }
+function subCounts(sel){
+  const out = {};
+  if(state.mode !== 'simulator' || state.sim.playbackState === 'idle') return out;
+  const CEm = CE().municipalities, dl = dc => GEO.districts[dc].municipalities.map(String).filter(c => CEm[c]);
+  const cnt = lists => { let d = 0; lists.forEach(l => { if(l.length && l.every(c => isComplete(c))) d++; }); return [d, lists.length]; };
+  if(sel.level === 'national') out.regions = cnt(Object.keys(GEO.regions).map(r => GEO.regions[r].districts.reduce((a, d) => a.concat(dl(d)), [])));
+  if(sel.level === 'national' || sel.level === 'region') out.districts = cnt((sel.level === 'national' ? Object.keys(GEO.districts) : GEO.regions[sel.code].districts).map(dl));
+  return out;
+}
 function muniVotesTotal(code){
   if(state.mode === 'simulator'){
     const S = state.sim, md = S.simMuni[code];
@@ -2852,7 +2909,17 @@ function startPlayback(onTick, onDone){
   cancelAnimationFrame(S.rafId);
   if(window.__ED_ORDERFN) S.order = window.__ED_ORDERFN(S);
   S.units = [];
-  for(const code of S.order){ const ok = S.simOk[code]; if(ok) ok.forEach((o, k) => S.units.push({ code, k })); else S.units.push({ code }); }
+  { // counting starts from the polling districts: every okrsok reports on its own clock, municipalities without okrsky data report as one unit
+    const n = Math.max(1, S.order.length), big = window.__ED_BIGLATE !== false, r = Math.random, gz = () => { let u = 0, v = 0; while(!u) u = r(); while(!v) v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+    const keyed = [];
+    S.order.forEach((code, i) => {
+      const f = i / n, ok = S.simOk[code];
+      if(!ok){ keyed.push([f, { code }]); return; }
+      const city = ok.length >= 6;
+      ok.forEach((o, k) => keyed.push([f + gz() * (city ? 0.035 : 0.02) + (big && city ? 0.07 + 0.03 * Math.min(3, ok.length / 25) : 0), { code, k }]));
+    });
+    keyed.sort((a, b) => a[0] - b[0]); keyed.forEach(x => S.units.push(x[1]));
+  }
   S.okrRev = {}; S.revealedMunis = 0; S.okrDone = 0;
   S.playbackState = 'running';
   S.revealedSet = new Set();
@@ -2928,7 +2995,7 @@ function nMuniData(){ const m = CE().municipalities; let n = 0; for(const c of M
 window.__ED_STATE = {
   nMuniData,
   state, MUNI_CODES, CE, setElection, ruralSet, recomputeSimulation, randomizeSwings, resetSwings,
-  isRevealed, isComplete, okrCounts, muniVotesTotal, aggregateCodes, codesForSelection,
+  isRevealed, isComplete, okrCounts, subCounts, muniVotesTotal, aggregateCodes, codesForSelection,
   startPlayback, pausePlayback, resumePlayback, resetPlayback
 };
 })();
@@ -3202,6 +3269,37 @@ function shiftValueForCode(code, info){
   const s2 = (m2.votes[info.partyA.slug]||0) / m2.total_votes * 100;
   return s2 - s1; // positive = swing toward partyA between round 1 and round 2
 }
+/* units (districts / regions) for the dots and shift layers at coarser detail */
+const _unitCache = {};
+function unitList(level){
+  const k = 'L' + level; if(_unitCache[k]) return _unitCache[k];
+  const dict = level === 'district' ? GEO.districts : GEO.regions, out = [];
+  for(const code in dict){
+    const codes = level === 'district' ? dict[code].municipalities.map(String) : ST.codesForSelection({ level:'region', code });
+    let sx = 0, sy = 0, sw = 0;
+    codes.forEach(c => { const m = GEO.municipalities[c]; if(!m || !m.centroid) return; const wgt = Math.max(1, (U.DATA.elections[state.electionId].municipalities[c] || {}).total_votes || 1); sx += m.centroid[0]*wgt; sy += m.centroid[1]*wgt; sw += wgt; });
+    out.push({ code, codes, centroid: sw ? [sx/sw, sy/sw] : null });
+  }
+  return (_unitCache[k] = out);
+}
+let _rgbCtx = null;
+function _rgbOf(css){
+  if(!_rgbCtx) _rgbCtx = document.createElement('canvas').getContext('2d');
+  _rgbCtx.fillStyle = '#000'; _rgbCtx.fillStyle = css; const v = _rgbCtx.fillStyle;
+  if(v[0] === '#') return [parseInt(v.slice(1,3),16), parseInt(v.slice(3,5),16), parseInt(v.slice(5,7),16)];
+  const m = v.match(/[\d.]+/g); return m ? [+m[0], +m[1], +m[2]] : [0,0,0];
+}
+function unitShiftMap(level, info){
+  const key = 'S' + level + info.round1Id + info.round2Id, hit = _unitCache[key]; if(hit) return hit;
+  const e1 = U.DATA.elections[info.round1Id].municipalities, e2 = U.DATA.elections[info.round2Id].municipalities, res = {};
+  let mx = 1;
+  unitList(level).forEach(u => {
+    let a1 = 0, t1 = 0, a2 = 0, t2 = 0;
+    u.codes.forEach(c => { const m1 = e1[c], m2 = e2[c]; if(!m1 || !m2) return; a1 += m1.votes[info.partyA.slug] || 0; t1 += m1.total_votes || 0; a2 += m2.votes[info.partyA.slug] || 0; t2 += m2.total_votes || 0; });
+    if(t1 > 0 && t2 > 0){ const v = a2/t2*100 - a1/t1*100; res[u.code] = v; if(Math.abs(v) > mx) mx = Math.abs(v); }
+  });
+  return (_unitCache[key] = { v: res, max: mx });
+}
 function computeParentColors(level){
   // level: 'district' | 'region' -> map of code -> fillStyle
   const colors = {};
@@ -3271,6 +3369,7 @@ function renderMapFull(){
   const isShift = state.mapMode === 'shift';
   const isDemo = state.mapMode === 'demo';
   const isChoropleth = !isDots && !isDistricts && !isRegions && !isShift && !isDemo;
+  const detailKind = (isDots || isShift) && state.layerDetail !== 'muni' ? state.layerDetail : null;   // 'district' | 'region' | null
   const highlightGroup = state.sim.highlightGroup;
   let maxVotesForDots = 1;
   if(isDots){
@@ -3282,10 +3381,11 @@ function renderMapFull(){
   let parentColors = null;
   if(isDistricts) parentColors = computeParentColors('district');
   else if(isRegions) parentColors = computeParentColors('region');
-  let shiftMeta = null, maxAbsShift = 1;
+  let shiftMeta = null, maxAbsShift = 1, unitShift = null;
   if(isShift){
     shiftMeta = shiftInfo();
-    if(shiftMeta){
+    if(shiftMeta && detailKind){ unitShift = unitShiftMap(detailKind, shiftMeta); maxAbsShift = unitShift.max; }
+    else if(shiftMeta){
       for(const code of M.codes){
         const v = shiftValueForCode(code, shiftMeta);
         if(v != null && Math.abs(v) > maxAbsShift) maxAbsShift = Math.abs(v);
@@ -3334,6 +3434,7 @@ function renderMapFull(){
       hideSeams = true; // outside the drilled area, always show as a flat aggregate block
     } else if(isDots){
       fillStyle = mapDotsBg();
+      if(detailKind) hideSeams = true;
     } else if(isDistricts || isRegions){
       const key = isDistricts ? String(m.district_code) : String(m.region_code);
       const pc = parentColors[key];
@@ -3346,13 +3447,17 @@ function renderMapFull(){
       if(!shiftMeta){
         fillStyle = mapEmptyFill();
       } else {
-        const v = shiftValueForCode(code, shiftMeta);
+        if(detailKind) hideSeams = true;
+        const v = detailKind ? unitShift.v[detailKind === 'region' ? String(m.region_code) : String(m.district_code)] : shiftValueForCode(code, shiftMeta);
         if(v == null){
           fillStyle = mapEmptyFill();
         } else {
           const t = U.clamp(Math.abs(v)/maxAbsShift, 0, 1);
           const base = v >= 0 ? shiftMeta.partyA.color : shiftMeta.partyB.color;
-          fillStyle = U.rgbaFromHex(hexFromCss(base), 0.15 + 0.75*t);
+          if(detailKind){   // opaque blend, so the same-colour stroke that hides municipality seams does not double the alpha and show them again
+            const e = _rgbOf(mapEmptyFill()), c = _rgbOf(hexFromCss(base)), k = 0.15 + 0.75*t;
+            fillStyle = `rgb(${Math.round(e[0] + (c[0]-e[0])*k)},${Math.round(e[1] + (c[1]-e[1])*k)},${Math.round(e[2] + (c[2]-e[2])*k)})`;
+          } else fillStyle = U.rgbaFromHex(hexFromCss(base), 0.15 + 0.75*t);
         }
       }
     } else {
@@ -3382,6 +3487,8 @@ function renderMapFull(){
     else drawAdminBorders('district', null, viewBBox);
   } else if(isRegions){
     drawAdminBorders('region', null, viewBBox);
+  } else if(detailKind){
+    drawAdminBorders(detailKind, null, viewBBox);
   } else if(drillMix && drillMix.scopeKind === 'district'){
     drawAdminBorders('district', null, viewBBox);
   }
@@ -3413,7 +3520,25 @@ function renderMapFull(){
   }
 
   // ---- pass 4: dot mode ----
-  if(isDots){
+  if(isDots && detailKind){
+    const units = unitList(detailKind), rows = [];
+    let mxT = 1;
+    units.forEach(u => { const ag = ST.aggregateCodes(u.codes); if(ag.reported > 0 && ag.total > 0){ rows.push({ u, ag }); if(ag.total > mxT) mxT = ag.total; } });
+    const R = detailKind === 'region' ? 46 : 28, entries = [];
+    rows.forEach(({ u, ag }) => {
+      if(!u.centroid) return;
+      const an = U.analyzeVotes(ag.votes, ag.total); if(!an.winnerSlug) return;
+      const [sx, sy] = proj.toScreen(u.centroid[0], u.centroid[1]);
+      if(sx < -80 || sx > w + 80 || sy < -80 || sy > h + 80) return;
+      entries.push({ sx, sy, r: 4 + Math.sqrt(ag.total / mxT) * R, color: U.PARTY_BY_SLUG[an.winnerSlug].color, dimmed: !!selSet && !u.codes.some(c => selSet.has(c)) });
+    });
+    entries.sort((a, b) => b.r - a.r);
+    for(const e of entries){
+      ctx.beginPath(); ctx.arc(e.sx, e.sy, e.r, 0, Math.PI*2);
+      ctx.fillStyle = U.rgbaFromHex(hexFromCss(e.color), e.dimmed ? 0.35 : 0.92); ctx.fill();
+      ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(6,10,20,0.75)'; ctx.stroke();
+    }
+  } else if(isDots){
     const entries = [];
     const dotPad = 30;
     for(const code of M.codes){
@@ -3441,8 +3566,9 @@ function renderMapFull(){
 
   // ---- pass 5: selection outline (white so it reads over any party colour) ----
   if(state.selection.level === 'municipality'){
-    strokeGeom(M.MuniIndex[String(state.selection.code)].geom, mapHiColor(), 2.2, 1);
-  } else if(selSet && !isDistricts && !isRegions){
+    // with the okrsky layer on, its own seams (same colour as every other seam) already trace the municipality edge; a second, dark outline only disagreed with them
+    if(!(window.__ED_OKR_ACTIVE && window.__ED_OKR_ACTIVE())) strokeGeom(M.MuniIndex[String(state.selection.code)].geom, mapHiColor(), 2.2, 1);
+  } else if(selSet && !isDistricts && !isRegions && !detailKind){
     for(const code of selSet){
       strokeGeom(M.MuniIndex[code].geom, mapHiColor(), 1.1, 0.9);
     }
@@ -3464,7 +3590,11 @@ let _snap = null, _snapView = null, _snapShift = false;
 /* ---- drill-down navigation model ------------------------------------------------
    what you see is what you click: the map tab decides the unit (kraj / okres / obec) that is
    highlighted on hover, shown in the tooltip and selected on click. */
-function viewLevel(){ return state.mapMode === 'regions' ? 'region' : state.mapMode === 'districts' ? 'district' : 'municipality'; }
+function viewLevel(){
+  if(state.mapMode === 'regions') return 'region'; if(state.mapMode === 'districts') return 'district';
+  if((state.mapMode === 'dots' || state.mapMode === 'shift') && state.layerDetail !== 'muni') return state.layerDetail;
+  return 'municipality';
+}
 function unitOf(code, level){
   const m = GEO.municipalities[code]; if(!m) return null;
   if(level === 'region') return m.region_code != null ? { level, code: String(m.region_code) } : null;
@@ -3501,7 +3631,8 @@ function _vb(){ const [a,b] = proj.screenToLonLat(0,0), [c,d] = proj.screenToLon
 function _overlay(w, h, isShift){
   if(window.__ED_OKR_DRAW){ try{ window.__ED_OKR_DRAW(ctx, proj, isShift); }catch(e){} }
   if(window.__ED_EXT2 && window.__ED_OKR_ACTIVE && window.__ED_OKR_ACTIVE()){ try{ window.__ED_EXT2.drawRoads(ctx, proj, w, h); }catch(e){} }
-  if(state.hoverCode && M.MuniIndex[state.hoverCode]){
+  /* while the okrsky layer is on, the okrsok under the cursor is the hover target; a dark municipality outline on top of it only clashed with the seams */
+  if(state.hoverCode && M.MuniIndex[state.hoverCode] && !(window.__ED_OKR_ACTIVE && window.__ED_OKR_ACTIVE() && String(state.hoverCode) === String(state.selection.code))){
     const u = targetOf(state.hoverCode);
     if(u.level === 'municipality' || isShift){
       strokeGeom(M.MuniIndex[state.hoverCode].geom, mapHiColor(), 1.8, 1);
@@ -3731,8 +3862,11 @@ function renderSelectionAndResults(){
       document.getElementById('cbMuniK').textContent = sk ? 'Obce' : 'Municip.';
       document.getElementById('cbMuniFill').style.width = pc(agg.reported, agg.ofTotal);
       document.getElementById('cbMuniV').textContent = U.fmtNum(agg.reported) + ' / ' + U.fmtNum(agg.ofTotal);
-      const row = document.getElementById('cbOkrRow'); row.style.display = agg.okrTotal ? '' : 'none';
-      document.getElementById('cbOkrK').textContent = sk ? 'Okrsky' : 'Districts';
+      const sc = ST.subCounts(sel), show = (id, k, lab, v) => { const r = document.getElementById(id + 'Row'); r.style.display = v && v[1] > 1 ? '' : 'none'; if(v && v[1] > 1){ document.getElementById(id + 'K').textContent = lab; document.getElementById(id + 'Fill').style.width = pc(v[0], v[1]); document.getElementById(id + 'V').textContent = U.fmtNum(v[0]) + ' / ' + U.fmtNum(v[1]); } };
+      show('cbReg', 'regions', sk ? 'Kraje' : 'Regions', sc.regions); show('cbDis', 'districts', sk ? 'Okresy' : 'Districts (okres)', sc.districts);
+      document.getElementById('cbMuniRow').style.display = agg.ofTotal > 1 ? '' : 'none';
+      const row = document.getElementById('cbOkrRow'); row.style.display = agg.okrTotal > 1 ? '' : 'none';
+      document.getElementById('cbOkrK').textContent = sk ? 'Okrsky' : 'Polling districts';
       document.getElementById('cbOkrFill').style.width = pc(agg.okrDone, agg.okrTotal);
       document.getElementById('cbOkrV').textContent = U.fmtNum(agg.okrDone) + ' / ' + U.fmtNum(agg.okrTotal);
     }
@@ -4346,7 +4480,7 @@ function handleStart(){
   $('statusPill').classList.add('live');
   ST.startPlayback(onPlaybackTick, onPlaybackDone);
   // on narrow / stacked layouts, bring the map into view so the count is visible
-  if(window.matchMedia && window.matchMedia('(max-width:1180px)').matches){
+  if(window.matchMedia && window.matchMedia('(max-width:640px)').matches){
     const mapCol = document.querySelector('.map-col');
     if(mapCol) mapCol.scrollIntoView({ behavior:'smooth', block:'start' });
   }
@@ -4415,6 +4549,7 @@ function handleElectionSwitch(id){
   $('statusText').textContent = state.mode==='simulator' ? U.L('status_preview') : U.L('status_baseline');
   fullRender();
 }
+window.__ED_SWITCH = (id) => handleElectionSwitch(id);
 function updateParliamentPanelHeader(){
   const isPresidential = ST.CE().type === 'presidential';
   const titleEl = document.querySelector('[data-i18n="parliament_title"]');
@@ -4463,10 +4598,7 @@ function setMode(mode){
   if(mode === 'simulator'){
     if(Object.keys(state.sim.simMuni).length === 0) ST.recomputeSimulation();
     $('statusText').textContent = state.sim.playbackState==='idle' ? U.L('status_preview') : $('statusText').textContent;
-    if(window.matchMedia && window.matchMedia('(max-width:1180px)').matches){
-      const simPanel = $('simPanel');
-      setTimeout(() => { if(simPanel) simPanel.scrollIntoView({ behavior:'smooth', block:'start' }); }, 60);
-    }
+    // no auto-scroll on tab switch: keeps the page where it is so results can be compared at a glance
   } else {
     $('statusPill').classList.remove('live');
     $('statusText').textContent = U.L('status_baseline');
@@ -4493,6 +4625,18 @@ function setMapMode(mode){
   RENDER.renderMap();
   RENDER.renderLegend();
 }
+/* level of detail for the dots and shift layers (the winner and demographic maps get theirs through the map mode / demo level) */
+function setLayerDetail(d){
+  const sel = state.selection, G = U.GEO;
+  state.layerDetail = d;
+  if(d === 'region' && sel.level !== 'national') goLevel('national', null);
+  else if(d === 'district' && (sel.level === 'municipality' || sel.level === 'district')){
+    const m = sel.level === 'municipality' ? G.municipalities[sel.code] : G.districts[sel.code];
+    const rc = m && m.region_code; if(rc != null) goLevel('region', rc);
+  }
+  RENDER.renderMap(); RENDER.renderLegend();
+}
+window.__ED_SETDETAIL = setLayerDetail;
 let compareModeActive = false;
 function toggleCompareRounds(force){
   compareModeActive = (typeof force === 'boolean') ? force : !compareModeActive;
@@ -4584,7 +4728,7 @@ function wireSearch(){
       })
       .slice(0, 9);
     let st = []; try{ st = streetMode ? ((window.__ED_OKR_FIND && window.__ED_OKR_FIND(input.value.trim())) || []) : []; }catch(e){ st = []; }
-    if(streetMode && st.length === 0){ results.innerHTML = `<div class="okr-note">${sk() ? 'Žiadna zhoda. Ulice sú k dispozícii len pre mestá s okrskovými hranicami (Bratislava-Petržalka, Ružinov, Dúbravka, Nové Mesto a Staré Mesto, Žilina, Nitra, Prešov, Martin, Trenčín, Levice, Trnava, Prievidza, Poprad, Zvolen, Považská Bystrica, Komárno, Dúbravka, Liptovský Mikuláš, Košice-Západ, Humenné, Dunajská Streda, Lučenec, Bardejov, Levoča).' : 'No match. Streets are only available for towns with okrsok boundaries (Bratislava-Petržalka, Ružinov, Dúbravka, Nové Mesto and Staré Mesto, Žilina, Nitra, Prešov, Martin, Trenčín, Levice, Trnava, Prievidza, Poprad, Zvolen, Považská Bystrica, Komárno, Dúbravka, Liptovský Mikuláš, Košice-Západ, Humenné, Dunajská Streda, Lučenec, Bardejov, Levoča).'}</div>`; results.classList.add('open'); return; }
+    if(streetMode && st.length === 0){ results.innerHTML = `<div class="okr-note">${sk() ? 'Žiadna zhoda. Ulice sú k dispozícii len pre mestá s okrskovými hranicami (Bratislava-Petržalka, Ružinov, Dúbravka, Nové Mesto a Staré Mesto, Žilina, Nitra, Prešov, Martin, Trenčín, Levice, Trnava, Prievidza, Poprad, Zvolen, Považská Bystrica, Komárno, Dúbravka, Liptovský Mikuláš, Košice-Západ, Humenné, Dunajská Streda, Lučenec, Bardejov, Piešťany, Topoľčany, Rača, Vrakuňa, Levoča).' : 'No match. Streets are only available for towns with okrsok boundaries (Bratislava-Petržalka, Ružinov, Dúbravka, Nové Mesto and Staré Mesto, Žilina, Nitra, Prešov, Martin, Trenčín, Levice, Trnava, Prievidza, Poprad, Zvolen, Považská Bystrica, Komárno, Dúbravka, Liptovský Mikuláš, Košice-Západ, Humenné, Dunajská Streda, Lučenec, Bardejov, Piešťany, Topoľčany, Rača, Vrakuňa, Levoča).'}</div>`; results.classList.add('open'); return; }
     if(matches.length === 0 && st.length === 0){ results.classList.remove('open'); results.innerHTML=''; return; }
     const escH = x => String(x).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
     results.innerHTML = matches.map(m =>
@@ -4931,12 +5075,17 @@ function wireLangToggle(){
 
 /* ============== resize ============== */
 function wireResize(){
-  let t = null;
+  let t = null, lastW = stage.clientWidth, lastH = stage.clientHeight;
   window.addEventListener('resize', () => {
     clearTimeout(t);
     t = setTimeout(() => {
+      const w = stage.clientWidth, h = stage.clientHeight;
+      // a phone's address bar sliding in/out fires resize with the same width and a slightly different height:
+      // keep the person's zoom and position instead of re-framing the selection
+      const keepView = Math.abs(w - lastW) < 2 && Math.abs(h - lastH) / Math.max(1, lastH) < 0.4;
+      lastW = w; lastH = h;
       RENDER.resizeCanvas();
-      zoomToSelection();
+      if(!keepView) zoomToSelection();
       RENDER.renderMap();
       if(compareModeActive) RENDER.renderCompareMaps();
     }, 120);
@@ -5511,6 +5660,11 @@ const isLight = () => document.documentElement.getAttribute('data-theme') === 'l
             city pop, edu15+ base, university, basic/none, secondary, Hungarian, Roma, Slovak]
    ============================================================ */
 const RAW = window.ED_DEMO || {};
+/* census 2021 extension (age bands, economic activity, employment status, occupation): appended to each obec's row as COUNTS at index 26+
+   (20-25 hold the 2019 presidential shares used only by the swing model). Layout: 26-32 age 15-24..75+, 33-38 activity (work, pensioners,
+   unemployed, students, parental leave, at home), 39 employees, 40 entrepreneurs, 41 employment base, 42-51 occupation ISCO groups, 52 occupation base. */
+const RAWN = 53;
+(function(){ const C = window.ED_CENSUS2; if(!C) return; for(const code in RAW){ const v = RAW[code], c = C.rows[code]; v.length = 26; for(let i = 0; i < 27; i++) v.push(c ? c[i] : 0); } })();
 const GROUPS = [
   { id:'age_work',   dim:'age', sk:'Vek 15–64',        en:'Age 15–64',       color:'#5B8DEF', f:v => v[3]/Math.max(1,v[3]+v[4]) },
   { id:'age_senior', dim:'age', sk:'Seniori 65+',      en:'Seniors 65+',     color:'#E8A33D', f:v => v[4]/Math.max(1,v[3]+v[4]) },
@@ -5530,8 +5684,37 @@ const GROUPS = [
   { id:'edu_basic',  dim:'edu',  sk:'Základné a nižšie', en:'Primary or less', color:'#D98B3A', f:v => v[15]/Math.max(1,v[13]) },
   { id:'nat_sk',     dim:'nat',  sk:'Slováci',          en:'Slovaks',         color:'#4C6FD1', f:v => v[19]/Math.max(1,v[0]) },
   { id:'nat_hu',     dim:'nat',  sk:'Maďari',           en:'Hungarians',      color:'#3E9B5F', f:v => v[17]/Math.max(1,v[0]) },
-  { id:'nat_roma',   dim:'nat',  sk:'Rómovia',          en:'Roma',            color:'#C2564B', f:v => v[18]/Math.max(1,v[0]) }
+  { id:'nat_roma',   dim:'nat',  sk:'Rómovia',          en:'Roma',            color:'#C2564B', f:v => v[18]/Math.max(1,v[0]) },
+  /* census 2021 extension: finer age bands, economic activity, employment status, occupation */
+  { id:'age_15_24', dim:'age', sk:'Vek 15–24', en:'Age 15–24', color:'#7FB2FF', f:v => v[26]/Math.max(1,v[0]) },
+  { id:'age_25_34', dim:'age', sk:'Vek 25–34', en:'Age 25–34', color:'#5B8DEF', f:v => v[27]/Math.max(1,v[0]) },
+  { id:'age_35_44', dim:'age', sk:'Vek 35–44', en:'Age 35–44', color:'#4B6FD1', f:v => v[28]/Math.max(1,v[0]) },
+  { id:'age_45_54', dim:'age', sk:'Vek 45–54', en:'Age 45–54', color:'#8E6FD1', f:v => v[29]/Math.max(1,v[0]) },
+  { id:'age_55_64', dim:'age', sk:'Vek 55–64', en:'Age 55–64', color:'#C79A4A', f:v => v[30]/Math.max(1,v[0]) },
+  { id:'age_65_74', dim:'age', sk:'Vek 65–74', en:'Age 65–74', color:'#E8A33D', f:v => v[31]/Math.max(1,v[0]) },
+  { id:'age_75p',   dim:'age', sk:'Vek 75+',   en:'Age 75+',   color:'#D4663B', f:v => v[32]/Math.max(1,v[0]) },
+  { id:'act_work',   dim:'act', sk:'Pracujúci',            en:'Working',            color:'#3FA7A0', f:v => v[33]/Math.max(1,v[0]) },
+  { id:'act_pens',   dim:'act', sk:'Dôchodcovia',          en:'Pensioners',         color:'#E8A33D', f:v => v[34]/Math.max(1,v[0]) },
+  { id:'act_unemp',  dim:'act', sk:'Nezamestnaní',         en:'Unemployed',         color:'#C2564B', f:v => v[35]/Math.max(1,v[0]) },
+  { id:'act_stud',   dim:'act', sk:'Študenti (SŠ, VŠ)',    en:'Students (secondary, univ.)', color:'#7A4FD6', f:v => v[36]/Math.max(1,v[0]) },
+  { id:'act_parent', dim:'act', sk:'Materská / rodičovská', en:'Parental leave',    color:'#E0679A', f:v => v[37]/Math.max(1,v[0]) },
+  { id:'act_home',   dim:'act', sk:'V domácnosti',         en:'Homemakers',         color:'#9AA3B5', f:v => v[38]/Math.max(1,v[0]) },
+  { id:'emp_employee', dim:'emp', base:'emp', sk:'Zamestnanci',  en:'Employees',      color:'#4C8DFF', f:v => v[39]/Math.max(1,v[41]) },
+  { id:'emp_entrep',   dim:'emp', base:'emp', sk:'Podnikatelia', en:'Entrepreneurs',  color:'#D98B3A', f:v => v[40]/Math.max(1,v[41]) },
+  { id:'occ_mgr',   dim:'occ', base:'occ', sk:'Manažéri, zákonodarcovia',    en:'Managers, legislators',   color:'#7A4FD6', f:v => v[43]/Math.max(1,v[52]) },
+  { id:'occ_spec',  dim:'occ', base:'occ', sk:'Špecialisti',                 en:'Professionals',           color:'#4C6FD1', f:v => v[44]/Math.max(1,v[52]) },
+  { id:'occ_tech',  dim:'occ', base:'occ', sk:'Technici, odborní pracovníci', en:'Technicians',            color:'#3FA7A0', f:v => v[45]/Math.max(1,v[52]) },
+  { id:'occ_clerk', dim:'occ', base:'occ', sk:'Administratíva',              en:'Clerical workers',        color:'#5B8DEF', f:v => v[46]/Math.max(1,v[52]) },
+  { id:'occ_serv',  dim:'occ', base:'occ', sk:'Služby a obchod',             en:'Services and sales',      color:'#E0679A', f:v => v[47]/Math.max(1,v[52]) },
+  { id:'occ_agri',  dim:'occ', base:'occ', sk:'Poľnohospodárstvo, lesníctvo', en:'Agriculture, forestry',  color:'#7BAE4B', f:v => v[48]/Math.max(1,v[52]) },
+  { id:'occ_craft', dim:'occ', base:'occ', sk:'Remeselníci, kvalifikovaní robotníci', en:'Craft and trades', color:'#D4663B', f:v => v[49]/Math.max(1,v[52]) },
+  { id:'occ_oper',  dim:'occ', base:'occ', sk:'Operátori strojov, montéri',  en:'Plant and machine operators', color:'#C8A24A', f:v => v[50]/Math.max(1,v[52]) },
+  { id:'occ_elem',  dim:'occ', base:'occ', sk:'Pomocní, nekvalifikovaní',    en:'Elementary occupations',  color:'#9AA3B5', f:v => v[51]/Math.max(1,v[52]) },
+  { id:'occ_armed', dim:'occ', base:'occ', sk:'Ozbrojené sily',              en:'Armed forces',            color:'#6B7488', f:v => v[42]/Math.max(1,v[52]) }
 ];
+/* the two coarse age groups stay in the model (saved shifts, swing model) but are replaced in the UI by the finer bands */
+GROUPS.forEach(g => { if(g.id === 'age_work' || g.id === 'age_senior') g.hide = true; });
+{ const ORD = ['age','sex','act','emp','occ','edu','rel','area','nat']; const s0 = GROUPS.map((g, i) => [g, i]); s0.sort((a, b) => (ORD.indexOf(a[0].dim) - ORD.indexOf(b[0].dim)) || (a[1] - b[1])); GROUPS.length = 0; s0.forEach(x => GROUPS.push(x[0])); }
 const EXTRA_METRICS = [
   { id:'age_kids', sk:'Deti 0–14 (% obyvateľov)', en:'Children 0–14 (% of pop.)', f:v => v[2]/Math.max(1,v[0]) }
 ];
@@ -5546,7 +5729,8 @@ const bwTitle = (id) => id === 'bw_vote' ? T('Volebný','Electoral') : id === 'b
 const BWK = (code, level) => { const m = GEO.municipalities[code]; if(!m) return null; return level === 'muni' ? String(code) : String(level === 'district' ? m.district_code : m.region_code); };
 const DIMS = {
   age: { sk:'Vek', en:'Age' }, sex: { sk:'Pohlavie', en:'Sex' }, rel: { sk:'Náboženské vyznanie', en:'Religion' },
-  area: { sk:'Typ sídla', en:'Settlement type' }, edu: { sk:'Vzdelanie (15+)', en:'Education (15+)' }, nat: { sk:'Národnosť', en:'Nationality' }
+  area: { sk:'Typ sídla', en:'Settlement type' }, edu: { sk:'Vzdelanie (15+)', en:'Education (15+)' }, nat: { sk:'Národnosť', en:'Nationality' },
+  act: { sk:'Ekonomická aktivita (% obyvateľov)', en:'Economic activity (% of pop.)' }, emp: { sk:'Postavenie v zamestnaní (% zamestnaných)', en:'Employment status (% of employed)' }, occ: { sk:'Povolanie (% zamestnaných)', en:'Occupation (% of employed)' }
 };
 const GIDX = {}; GROUPS.forEach((g,i) => GIDX[g.id] = i);
 const SH = {};                       // code -> Float32Array of group shares
@@ -5614,14 +5798,14 @@ function trueEffect(slug){
   return tot ? (a1 - a0) / tot * 100 : 0;
 }
 function aggregateRaw(codes){
-  const sum = new Array(20).fill(0);
-  for(const c of codes){ const v = RAW[c]; if(v) for(let i=0;i<20;i++) sum[i] += v[i]; }
+  const sum = new Array(RAWN).fill(0);
+  for(const c of codes){ const v = RAW[c]; if(v) for(let i=0;i<RAWN;i++) sum[i] += v[i]; }
   return sum;
 }
 
 /* ---------- map layer metric ---------- */
-let metricId = 'age_senior';
-const METRICS = GROUPS.map(g => ({ id:g.id, sk:g.sk + ' (% obyvateľov)', en:g.en + ' (% of pop.)', f:null })).concat(EXTRA_METRICS).concat(BW_METRICS);
+let metricId = 'age_65_74';
+const METRICS = GROUPS.filter(g => !g.hide).map(g => ({ id:g.id, dim:g.dim, sk:g.sk + (g.base ? ' (% zamestnaných)' : ' (% obyvateľov)'), en:g.en + (g.base ? ' (% of employed)' : ' (% of pop.)'), f:null })).concat(EXTRA_METRICS).concat(BW_METRICS);
 let demoLevel = 'muni';      // 'muni' | 'district' | 'region'
 const AGG = {};
 function aggFor(level){
@@ -5630,8 +5814,8 @@ function aggFor(level){
   for(const code in RAW){
     const m = GEO.municipalities[code]; if(!m) continue;
     const key = String(level === 'district' ? m.district_code : m.region_code);
-    const a = out[key] || (out[key] = new Array(20).fill(0)), v = RAW[code];
-    for(let i = 0; i < 20; i++) a[i] += v[i] || 0;
+    const a = out[key] || (out[key] = new Array(RAWN).fill(0)), v = RAW[code];
+    for(let i = 0; i < RAWN; i++) a[i] += v[i] || 0;
   }
   return AGG[level] = out;
 }
@@ -5772,7 +5956,7 @@ function tooltipExtra(code){
   }
   const dec = (n) => n.toFixed(1).replace('.', isSk() ? ',' : '.') + ' %';
   /* national shares (cached) -> tick mark on each mini bar, so a place reads as above / below the country */
-  if(!tooltipExtra._nat){ const n = new Array(20).fill(0); for(const k in RAW){ const r = RAW[k]; for(let i = 0; i < 20; i++) n[i] += (r[i] || 0); } tooltipExtra._nat = n; }
+  if(!tooltipExtra._nat){ const n = new Array(RAWN).fill(0); for(const k in RAW){ const r = RAW[k]; for(let i = 0; i < RAWN; i++) n[i] += (r[i] || 0); } tooltipExtra._nat = n; }
   const N = tooltipExtra._nat;
   const share = (a, num, den) => num[a] / Math.max(1, den);
   const rows = [
@@ -5812,6 +5996,11 @@ function rankingHtml(codes){
 }
 
 /* ---------- demographic profile panel (follows selection) ---------- */
+const DP_CLOSED = new Set(['Pohlavie','Sex','Typ sídla','Settlement type']);   // sections fold; the person's choice sticks across re-renders
+document.addEventListener('click', (e) => {
+  const h = e.target.closest && e.target.closest('#demoProfileBody .dp-dim > h3'); if(!h) return;
+  const d = h.parentNode, k = h.dataset.k; d.classList.toggle('closed'); if(d.classList.contains('closed')) DP_CLOSED.add(k); else DP_CLOSED.delete(k);
+});
 function renderProfile(){
   const body = $('demoProfileBody'); if(!body) return;
   const codes = ST.codesForSelection(state.selection);
@@ -5827,8 +6016,7 @@ function renderProfile(){
   const g = (id) => GROUPS[GIDX[id]];
   const L = (id) => isSk() ? g(id).sk : g(id).en;
   let html = `<p class="dp-pop">${T('Obyvatelia','Population')}: <b>${U.fmtNum(s[0])}</b> · ${T('SODB 2021','Census 2021')}</p>`;
-  html += `<div class="dp-dim"><h3>${T('Vek','Age')}</h3>${bar([
-    { l:T('0–14','0–14'), n:s[2], c:'#7C8BA8' }, { l:T('15–64','15–64'), n:s[3], c:'#5B8DEF' }, { l:T('65+','65+'), n:s[4], c:'#E8A33D' }], pop)}</div>`;
+  html += '<!--NEWDIMS-->';
   html += `<div class="dp-dim"><h3>${T('Pohlavie','Sex')}</h3>${bar([
     { l:L('sex_m'), n:s[1], c:'#4C8DFF' }, { l:L('sex_f'), n:s[0]-s[1], c:'#E0679A' }], pop)}</div>`;
   html += `<div class="dp-dim"><h3>${T('Náboženské vyznanie','Religion')}</h3>${bar([
@@ -5845,7 +6033,20 @@ function renderProfile(){
   html += `<div class="dp-dim"><h3>${T('Národnosť','Nationality')}</h3>${bar([
     { l:L('nat_sk'), n:s[19], c:g('nat_sk').color }, { l:L('nat_hu'), n:s[17], c:g('nat_hu').color },
     { l:L('nat_roma'), n:s[18], c:g('nat_roma').color }, { l:T('Iné / nezistené','Other / unknown'), n:Math.max(0, s[0]-s[19]-s[17]-s[18]), c:'#6B7488' }], pop)}</div>`;
+  let nd = '';
+  { const ab = [['age_15_24','#7FB2FF'],['age_25_34','#5B8DEF'],['age_35_44','#4B6FD1'],['age_45_54','#8E6FD1'],['age_55_64','#C79A4A'],['age_65_74','#E8A33D'],['age_75p','#D4663B']];
+    const kids = { l:T('0–14','0–14'), n:s[2], c:'#7C8BA8' };
+    const rest = Math.max(0, s[0] - s[2] - ab.reduce((a, x) => a + s[26 + ab.indexOf(x)], 0));
+    nd += `<div class="dp-dim"><h3>${T('Vekové pásma','Age bands')}</h3>${bar([kids].concat(ab.map((x, i) => ({ l:L(x[0]), n:s[26 + i], c:x[1] }))).concat(rest > 0.5 ? [{ l:T('15+ iné','Other'), n:rest, c:'#444' }] : []), pop)}</div>`;
+    const act = [['act_work',33],['act_pens',34],['act_unemp',35],['act_stud',36],['act_parent',37],['act_home',38]];
+    const actRest = Math.max(0, s[0] - act.reduce((a, x) => a + s[x[1]], 0));
+    nd += `<div class="dp-dim"><h3>${T('Ekonomická aktivita','Economic activity')}</h3>${bar(act.map(x => ({ l:L(x[0]), n:s[x[1]], c:g(x[0]).color })).concat([{ l:T('Deti a iné','Children and other'), n:actRest, c:'#4A5163' }]), pop)}</div>`;
+    nd += `<div class="dp-dim"><h3>${T('Postavenie v zamestnaní','Employment status')}</h3>${bar([{ l:L('emp_employee'), n:s[39], c:g('emp_employee').color }, { l:L('emp_entrep'), n:s[40], c:g('emp_entrep').color }, { l:T('Iné / nezistené','Other / unknown'), n:Math.max(0, s[41] - s[39] - s[40]), c:'#6B7488' }], s[41])}</div>`;
+    const oc = ['occ_mgr','occ_spec','occ_tech','occ_clerk','occ_serv','occ_agri','occ_craft','occ_oper','occ_elem','occ_armed'], oi = { occ_mgr:43, occ_spec:44, occ_tech:45, occ_clerk:46, occ_serv:47, occ_agri:48, occ_craft:49, occ_oper:50, occ_elem:51, occ_armed:42 };
+    nd += `<div class="dp-dim"><h3>${T('Povolanie','Occupation')}</h3>${bar(oc.map(id => ({ l:L(id), n:s[oi[id]], c:g(id).color })), s[52])}</div>`; }
+  html = html.replace('<!--NEWDIMS-->', nd);
   html += rankingHtml(codes);
+  html = html.replace(/<div class="dp-dim"><h3>([^<]*)<\/h3>/g, (m, t) => `<div class="dp-dim${DP_CLOSED.has(t) ? ' closed' : ''}"><h3 data-k="${t}">${t}</h3>`);
   body.innerHTML = html;
   const t = $('dpTitle'); if(t) t.textContent = T('Demografický profil','Demographic profile');
   const sub = $('dpSub'); if(sub) sub.textContent = T('sčítanie 2021','census 2021');
@@ -5914,20 +6115,34 @@ function buildDemoUI(){
   $('demoReset').addEventListener('click', () => { state.sim.demoShifts = {}; buildDemoUI(); scheduleSim(); });
 }
 function shortName(n){ return n.length > 16 ? n.replace(/\s*[-–]\s*SD$/i,'') .slice(0,16) : n; }
+const DS_OPEN = new Set(['age']);
 function buildDemoSliders(){
   const wrap = $('demoSliders'); if(!wrap) return;
   const cur = demoShifts()[demoParty] || {};
   let html = '', lastDim = null;
   GROUPS.forEach((g, i) => {
-    if(g.dim !== lastDim){ html += `<div class="demo-dim-title">${esc(isSk() ? DIMS[g.dim].sk : DIMS[g.dim].en)}</div>`; lastDim = g.dim; }
+    if(g.hide) return;
+    if(g.dim !== lastDim){ html += `<div class="demo-dim-title" data-dim="${g.dim}"><span class="ch">▸</span> ${esc(isSk() ? DIMS[g.dim].sk : DIMS[g.dim].en)}<em class="dn"></em></div>`; lastDim = g.dim; }
     const v = cur[g.id] || 0;
-    html += `<div class="demo-row" data-gid="${g.id}">
+    html += `<div class="demo-row" data-gid="${g.id}" data-dim="${g.dim}">
       <span class="dl">${esc(isSk() ? g.sk : g.en)}<em>${(NAT[i]*100).toFixed(1).replace('.', isSk()?',':'.')} %</em></span>
       <span><input type="number" step="0.5" min="-100" max="100" value="${v}" class="${v>0?'up':v<0?'down':''}"> <span style="font-family:var(--font-mono);font-size:10px;color:var(--text-tertiary)">${U.L('unit_pp')}</span></span>
       <input type="range" min="-50" max="50" step="0.5" value="${v}">
     </div>`;
   });
   wrap.innerHTML = html;
+  /* sections fold: only age is open by default; a section holding a non-zero shift stays open so nothing is hidden by accident */
+  const usedDims = {}; GROUPS.forEach(g => { if(cur[g.id]) usedDims[g.dim] = 1; });
+  const paintDims = () => {
+    wrap.querySelectorAll('.demo-dim-title').forEach(t => {
+      const d = t.dataset.dim, open = DS_OPEN.has(d) || usedDims[d];
+      t.classList.toggle('open', !!open); t.querySelector('.ch').textContent = open ? '▾' : '▸';
+      const n = GROUPS.filter(g => g.dim === d && !g.hide && cur[g.id]).length; t.querySelector('.dn').textContent = n ? ' · ' + n : '';
+    });
+    wrap.querySelectorAll('.demo-row').forEach(r => { const d = r.dataset.dim; r.style.display = (DS_OPEN.has(d) || usedDims[d]) ? '' : 'none'; });
+  };
+  wrap.querySelectorAll('.demo-dim-title').forEach(t => t.addEventListener('click', () => { const d = t.dataset.dim, open = DS_OPEN.has(d) || usedDims[d]; if(open){ DS_OPEN.delete(d); delete usedDims[d]; } else DS_OPEN.add(d); paintDims(); }));
+  paintDims();
   wrap.querySelectorAll('.demo-row').forEach(row => {
     const gid = row.dataset.gid;
     const num = row.querySelector('input[type=number]'), rng = row.querySelector('input[type=range]');
@@ -5992,7 +6207,7 @@ function randomizeDemo(){
     const share = (nat.votes[p.slug]||0)/nat.total_votes*100;
     if(share < 2) return;
     ds[p.slug] = {};
-    GROUPS.forEach(g => { ds[p.slug][g.id] = Math.round((Math.random()*2-1)*8*2)/2; });
+    GROUPS.forEach(g => { if(g.hide) return; ds[p.slug][g.id] = Math.round((Math.random()*2-1)*8*2)/2; });
   });
   state.sim.demoShifts = ds;
   buildDemoUI(); scheduleSim();
@@ -6076,7 +6291,7 @@ const PARTY_WIKI = {
   republika:['Republika Movement','Republika Movement Slovakia Uhrík'],
   szovetseg_aliancia:['Hungarian Alliance (Slovak political party)','Hungarian Alliance Slovak political party Szövetség Forró'],
   mko_mks:['Hungarian Community Togetherness','Hungarian Community Togetherness Slovakia'],
-  demokrati:['Democrats (Slovak political party)','Democrats Slovak political party Eduard Heger'],
+  demokrati:['Democrats (Slovakia)','Democrats Slovakia party Demokrati'],
   sme_rodina:['We Are Family (Slovakia)','Sme Rodina Slovak political party Kollár'],
   lsns:['People\'s Party Our Slovakia','People\'s Party Our Slovakia ĽSNS'],
   kss:['Communist Party of Slovakia','Communist Party of Slovakia KSS'],
@@ -6103,7 +6318,7 @@ const PEOPLE = {
 const LEADERS = {
   nrsr2023:{ smer_sd:'Robert Fico', ps:'Michal Šimečka', hlas_sd:'Matúš Šutaj Eštok', olano_a_priatelia_ku_a_za_ludi:'Igor Matovič',
     sas:'Branislav Gröhling', sns:'Andrej Danko', republika:'Milan Uhrík', sme_rodina:'Boris Kollár', lsns:'Marian Kotleba',
-    szovetseg_aliancia:'Krisztián Forró' },
+    szovetseg_aliancia:'Krisztián Forró', kdh:'Milan Majerský', demokrati:'Eduard Heger' },
   nrsr2020:{ smer_sd:'Robert Fico', olano:'Igor Matovič', sme_rodina:'Boris Kollár', lsns:'Marian Kotleba', sas:'Richard Sulík',
     sns:'Andrej Danko', za_ludi:'Andrej Kiska', most_hid:'Béla Bugár' }
 };
@@ -6119,8 +6334,19 @@ function leaderEntry(slug){
   return n ? { title:n, q:n + ' Slovak politician', person:true, name:n } : null;
 }
 
+const ABBR = /(?:\b(?:č|napr|tzv|atď|resp|tj|príp|dr|mgr|ing|judr|phdr|rndr|mudr|paeddr|doc|prof|phd|csc|drsc|bc|mba|sv|st|mr|mrs|jr|sr|vs|cca|ca|r|nar|zv|skr|tzn|resp|t|a|s|o)|\b[a-zľščťžýáíéúäôňďĺŕ])\.$/i;
+// lead text trimmed at a real sentence end (MediaWiki's own sentence cut splits at abbreviations such as "Prof." or "SD.")
+function trimLead(t, max){
+  t = String(t || '').replace(/\s*\n+\s*/g, ' ').replace(/\s+/g, ' ').trim(); max = max || 640;
+  if(t.length <= max) return t;
+  let cut = -1; const re = /[.!?](?=\s+[A-ZÁČĎÉÍĹĽŇÓÔŔŠŤÚÝŽ0-9„"(])/g, m0 = []; let m;
+  while((m = re.exec(t))){ if(!ABBR.test(t.slice(0, m.index + 1))) m0.push(m.index + 1); }
+  for(const i of m0){ if(i <= max) cut = i; else break; }
+  if(cut < 0) cut = m0.length ? m0[0] : -1;
+  return cut > 0 ? t.slice(0, cut) : t.slice(0, max).replace(/\s+\S*$/, '') + '…';
+}
 const API = 'https://en.wikipedia.org/w/api.php';
-const CK = 'edWiki4';
+const CK = 'edWiki5';   // v5: logos come from Wikidata first; person photos are never used as party logos
 const TTL_OK = 10*86400e3, TTL_NEG = 86400e3;
 let cache = {};
 try{ cache = JSON.parse(localStorage.getItem(CK) || '{}') || {}; }catch(e){ cache = {}; }
@@ -6147,7 +6373,7 @@ async function skInfo(enTitle){
   }
   let out = { t:Date.now(), title:null, extract:'', d:'' };
   if(skTitle){
-    const r = await fx(SKAPI + '?' + qs({ action:'query', format:'json', formatversion:2, origin:'*', prop:'extracts|description', exintro:1, explaintext:1, exsentences:3, redirects:1, titles:skTitle }));
+    const r = await fx(SKAPI + '?' + qs({ action:'query', format:'json', formatversion:2, origin:'*', prop:'extracts|description', exintro:1, explaintext:1, redirects:1, titles:skTitle }));
     if(r.ok){ const jj = await r.json(); const p = ((jj.query||{}).pages || [])[0] || {}; out = { t:Date.now(), title:p.title || skTitle, extract:p.extract || '', d:p.description || '' }; }
   }
   skCache[enTitle] = out; try{ localStorage.setItem(SK_CK, JSON.stringify(skCache)); }catch(e){}
@@ -6157,14 +6383,14 @@ async function fetchTitles(titles){
   const out = {};
   for(let i=0;i<titles.length;i+=20){
     const chunk = titles.slice(i, i+20);
-    const j = await api({ prop:'pageimages|description', piprop:'thumbnail', pilicense:'any', pithumbsize:160, redirects:1, converttitles:1, titles:chunk.join('|') });
+    const j = await api({ prop:'pageimages|description', piprop:'thumbnail|name', pilicense:'any', pithumbsize:160, redirects:1, converttitles:1, titles:chunk.join('|') });
     const q = j.query || {}; const norm = {}, red = {}, by = {};
     (q.normalized||[]).forEach(x => norm[x.from] = x.to);
     (q.redirects||[]).forEach(x => red[x.from] = x.to);
     (q.pages||[]).forEach(p => by[p.title] = p);
     chunk.forEach(t => {
       let n = norm[t] || t; n = red[n] || n; const p = by[n];
-      out[t] = (p && !p.missing) ? { th:p.thumbnail ? p.thumbnail.source : null, d:p.description || '', u:p.title } : null;
+      out[t] = (p && !p.missing) ? { th:p.thumbnail ? p.thumbnail.source : null, d:p.description || '', u:p.title, n:p.pageimage || '' } : null;
     });
   }
   return out;
@@ -6205,11 +6431,27 @@ async function resolveEntries(entries){
     cache[t] = { th:r ? r.th : null, d:r ? r.d : '', u:r ? r.u : t, t:stamp };
   }
   // fall back to a search for anything without an image
-  // party logos from Wikidata, only where Wikipedia has no page image
+  // party entries: the Wikidata logo wins; a Wikipedia page image is kept only if it looks like a logo (never a politician's photo, e.g. Heger on the Democrats page)
+  const LOGOISH = /logo|emblem|znak|symbol|flag|coat|\.svg|\.png/i;
   try{
-    const pt = uniq.filter(t => need.some(e => e.title === t && !e.person) && !(cache[t] && cache[t].th));
+    const pt = uniq.filter(t => need.some(e => e.title === t && !e.person));
     const lg = await wdLogos(pt);
-    pt.forEach(t => { if(lg[t]) cache[t] = Object.assign({}, cache[t], { th:lg[t], logo:1 }); });
+    const LOGO_FILE = { 'Democrats (Slovakia)':'Logo of the Democrats (Slovakia).svg' };   // curated Commons logos where Wikidata/the page image are missing or wrong
+    Object.keys(LOGO_FILE).forEach(t => { if(pt.indexOf(t) >= 0) lg[t] = 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(LOGO_FILE[t].replace(/ /g, '_')) + '?width=320'; });
+    pt.forEach(t => {
+      if(lg[t]) cache[t] = Object.assign({}, cache[t], { th:lg[t], logo:1 });
+      else if(got[t] && got[t].th && !LOGOISH.test(got[t].n || got[t].th)) cache[t] = Object.assign({}, cache[t], { th:null });
+    });
+    // people without an English page image: Slovak Wikipedia, then the Wikidata portrait (P18)
+    const pp = uniq.filter(t => need.some(e => e.title === t && e.person) && !(cache[t] && cache[t].th));
+    for(const t of pp){
+      try{
+        const r = await fx(SKAPI + '?' + qs({ action:'query', format:'json', formatversion:2, origin:'*', prop:'pageimages', piprop:'thumbnail', pilicense:'any', pithumbsize:160, redirects:1, titles:t }));
+        const pg = r.ok ? (((await r.json()).query || {}).pages || [])[0] : null;
+        if(pg && pg.thumbnail) cache[t] = Object.assign({}, cache[t], { th:pg.thumbnail.source });
+      }catch(err){}
+    }
+    const pp2 = pp.filter(t => !(cache[t] && cache[t].th)); if(pp2.length){ const lg2 = await wdLogos(pp2); pp2.forEach(t => { if(lg2[t]) cache[t] = Object.assign({}, cache[t], { th:lg2[t] }); }); }
   }catch(e){}
   // search only when the page itself was not found: a text search for a party that merely lacks a thumbnail can land on a namesake (e.g. the Serbian Hungarian party)
   const lacking = need.filter((e, i, a) => !cache[e.title].th && !(got[e.title]) && a.findIndex(x => x.title === e.title) === i);
@@ -6300,14 +6542,14 @@ async function openProfile(slug){
   try{
     await resolveEntries([e].concat(lead ? [lead] : []));
     const info = cache[e.title];
-    const j = await api({ prop:'pageimages|extracts|description', piprop:'thumbnail', pilicense:'any', pithumbsize:320, exintro:1, explaintext:1, exsentences:3, redirects:1, titles:(info && info.u) || e.title });
+    const j = await api({ prop:'pageimages|extracts|description', piprop:'thumbnail', pilicense:'any', pithumbsize:320, exintro:1, explaintext:1, redirects:1, titles:(info && info.u) || e.title });
     const pg = ((j.query||{}).pages || [])[0];
     const big = pg && pg.thumbnail ? { th:pg.thumbnail.source, d:(pg.description||(info&&info.d)||''), u:pg.title } : info;
-    let txt = pg && pg.extract ? pg.extract : T('Wikipédia pre túto položku nevrátila súhrn.','Wikipedia returned no summary for this entry.');
+    let txt = pg && pg.extract ? trimLead(pg.extract) : T('Wikipédia pre túto položku nevrátila súhrn.','Wikipedia returned no summary for this entry.');
     if(isSk()){
       try{ sk = await skInfo((info && info.u) || e.title); }catch(err){ sk = null; }
-      if(sk && sk.extract) txt = sk.extract;
-      else if(pg && pg.extract) txt = '(EN) ' + pg.extract;   // no Slovak article: keep English, but mark it
+      if(sk && sk.extract) txt = trimLead(sk.extract);
+      else if(pg && pg.extract) txt = '(EN) ' + trimLead(pg.extract);   // no Slovak article: keep English, but mark it
     }
     draw(big, txt, leaderInfo());
   }catch(err){
@@ -6329,7 +6571,10 @@ function avatarHtml(p, size){
 function updateMetricPicker(){
   const sel = $('demoMetricSel'); if(!sel) return;
   const keep = sel.value || metricId;
-  sel.innerHTML = METRICS.map(m => `<option value="${m.id}">${esc(isSk() ? m.sk : m.en)}</option>`).join('');
+  const opt = (m) => `<option value="${m.id}">${esc(isSk() ? m.sk : m.en)}</option>`;
+  const byDim = {}; METRICS.forEach(m => { const d = isBW(m.id) ? 'bw' : (m.dim || 'age'); (byDim[d] = byDim[d] || []).push(m); });
+  const order = ['age','sex','act','emp','occ','edu','rel','area','nat','bw'];
+  sel.innerHTML = order.filter(d => byDim[d]).map(d => `<optgroup label="${esc(d === 'bw' ? T('Barometre','Bellwethers') : (isSk() ? DIMS[d].sk : DIMS[d].en))}">${byDim[d].map(opt).join('')}</optgroup>`).join('');
   sel.value = keep;
 }
 function afterSelection(){ renderProfile(); if(window.__ED_EXT2) window.__ED_EXT2.afterSelection(); }
@@ -6362,7 +6607,7 @@ window.__ED_EXT = {
   imgFor, leaderPhoto: (slug) => { const e = ST.CE().type === 'presidential' ? entryFor(slug) : leaderEntry(slug); const c = e && cache[e.title]; return c && c.th || null; }, openProfile, prepare, metric: () => metricId, avatarHtml, demoHideSeams: () => demoLevel !== 'muni',
   shiftFor: prepare
 };
-window.__ED_DEMO = { prepare, GROUPS, NAT, SH, RAW, nationalEffect, trueEffect, GIDX };
+window.__ED_DEMO = { RAWN, prepare, GROUPS, NAT, SH, RAW, nationalEffect, trueEffect, GIDX };
 
 function wire(){
   initBackdrop();
@@ -7054,20 +7299,41 @@ const PRED = [
   { id:'edu_basic',  sk:'Základné vzdelanie', en:'Primary education only', f:(v) => v[15]/Math.max(1, v[13]) },
   { id:'nat_hu',     sk:'Maďarská národnosť', en:'Hungarian nationals', f:(v) => v[17]/v[0] },
   { id:'nat_roma',   sk:'Rómska národnosť', en:'Roma nationals', f:(v) => v[18]/v[0] },
-  // political geography from the 2019 presidential election (columns 20-25 of the municipal table)
+  // census 2021 extension: age bands, economic activity, employment status, occupation
+  { id:'age_15_24', sk:'Mladí 15–24', en:'Young adults 15–24', f:(v) => v[26]/v[0] },
+  { id:'age_25_34', sk:'Vek 25–34', en:'Age 25–34', f:(v) => v[27]/v[0] },
+  { id:'age_35_44', sk:'Vek 35–44', en:'Age 35–44', f:(v) => v[28]/v[0] },
+  { id:'age_45_54', sk:'Vek 45–54', en:'Age 45–54', f:(v) => v[29]/v[0] },
+  { id:'act_unemp', sk:'Nezamestnaní', en:'Unemployed', f:(v) => v[35]/v[0] },
+  { id:'act_stud',  sk:'Študenti', en:'Students', f:(v) => v[36]/v[0] },
+  { id:'act_home',  sk:'Ľudia v domácnosti', en:'Homemakers', f:(v) => v[38]/v[0] },
+  { id:'emp_entrep', sk:'Podnikatelia', en:'Entrepreneurs', f:(v) => v[40]/Math.max(1, v[41]) },
+  { id:'occ_mgr',   sk:'Manažéri', en:'Managers', f:(v) => v[43]/Math.max(1, v[52]) },
+  { id:'occ_spec',  sk:'Špecialisti', en:'Professionals', f:(v) => v[44]/Math.max(1, v[52]) },
+  { id:'occ_serv',  sk:'Služby a obchod', en:'Services and sales', f:(v) => v[47]/Math.max(1, v[52]) },
+  { id:'occ_agri',  sk:'Poľnohospodári', en:'Farm and forestry workers', f:(v) => v[48]/Math.max(1, v[52]) },
+  { id:'occ_craft', sk:'Remeselníci a robotníci', en:'Craft and trades', f:(v) => v[49]/Math.max(1, v[52]) },
+  { id:'occ_oper',  sk:'Operátori strojov', en:'Machine operators', f:(v) => v[50]/Math.max(1, v[52]) },
+  { id:'occ_elem',  sk:'Pomocní pracovníci', en:'Elementary occupations', f:(v) => v[51]/Math.max(1, v[52]) }
+];
+/* political geography from the 2019 presidential election (columns 20-25). NOT part of the demographic model shown in Path to victory;
+   it only feeds the swing-geography model used by the simulator, where it was backtested. */
+const P19 = [
   { id:'p19_cap',    sk:'Čaputová 2019 (2. kolo)', en:'Čaputová 2019 (runoff)', f:(v) => v[20] || 0 },
   { id:'p19_sef',    sk:'Šefčovič 2019 (1. kolo)', en:'Šefčovič 2019 (round 1)', f:(v) => v[21] || 0 },
   { id:'p19_har',    sk:'Harabin 2019 (1. kolo)', en:'Harabin 2019 (round 1)', f:(v) => v[22] || 0 },
   { id:'p19_kot',    sk:'Kotleba 2019 (1. kolo)', en:'Kotleba 2019 (round 1)', f:(v) => v[23] || 0 }
 ];
-function regress(slug, raw, getD){
+const PRED_SWING = PRED.concat(P19);
+function regress(slug, raw, getD, preds){
+  const PR = preds || PRED;
   const rows = [];
   for(const code of M.codes){
     const v = raw[code]; if(!v || v[0] < 30) continue;
     const d = (getD || ST.muniVotesTotal)(code); if(d.total < 20) continue;
-    rows.push({ code, y:(d.votes[slug]||0)/d.total, w:d.total, x:PRED.map(p => p.f(v)) });
+    rows.push({ code, y:(d.votes[slug]||0)/d.total, w:d.total, x:PR.map(p => p.f(v)) });
   }
-  const k = PRED.length, W = rows.reduce((a, r) => a + r.w, 0);
+  const k = PR.length, W = rows.reduce((a, r) => a + r.w, 0);
   const mu = new Array(k).fill(0), sd = new Array(k).fill(0);
   rows.forEach(r => r.x.forEach((x, j) => mu[j] += x*r.w/W));
   rows.forEach(r => r.x.forEach((x, j) => sd[j] += (x-mu[j])*(x-mu[j])*r.w/W));
@@ -7102,7 +7368,7 @@ function swingWeightsFor(slug){
   try{
     if(raw){
       const getD = (code) => { const m = muni[code]; if(!m) return { votes:{}, total:0 }; const v = Object.assign({}, m.votes); if(merged) v.ps = (v.ps||0) + (v.demokrati||0); return { votes:v, total:m.total_votes }; };
-      const reg = regress(slug, raw, getD), rows = reg.rows; let W = 0, B = 0; rows.forEach(r => { W += r.w; B += r.y*r.w; }); B /= W;
+      const reg = regress(slug, raw, getD, PRED_SWING), rows = reg.rows; let W = 0, B = 0; rows.forEach(r => { W += r.w; B += r.y*r.w; }); B /= W;
       if(B > 0.002){
         const ratio = rows.map(r => Math.pow(Math.min(4, Math.max(0.05, (0.4*r.y + 0.6*Math.max(r.yh, 0.002))/B)), 0.8));
         let mean = 0; ratio.forEach((x, i) => mean += x*rows[i].w/W);
@@ -7275,7 +7541,9 @@ function openPath(slug){
     S.swings[ts] = 0; S.demoShifts = S.demoShifts || {}; S.demoShifts[ts] = {};
     // targeted: put the growth into the groups this party over-indexes with (regression coefficients), not a flat national swing
     const GM = { age_senior:'age_senior', sex_m:'sex_m', rel_none:'rel_none', rel_rc:'rel_rc', rel_ev:'rel_ev', rel_gk:'rel_gk', rel_rf:'rel_rf', rel_or:'rel_or',
-      size:'area_city', urban:'area_city', edu_uni:'edu_uni', edu_basic:'edu_basic', nat_hu:'nat_hu', nat_roma:'nat_roma' };
+      size:'area_city', urban:'area_city', edu_uni:'edu_uni', edu_basic:'edu_basic', nat_hu:'nat_hu', nat_roma:'nat_roma',
+      age_15_24:'age_15_24', age_25_34:'age_25_34', age_35_44:'age_35_44', age_45_54:'age_45_54', act_unemp:'act_unemp', act_stud:'act_stud', act_home:'act_home', emp_entrep:'emp_entrep',
+      occ_mgr:'occ_mgr', occ_spec:'occ_spec', occ_serv:'occ_serv', occ_agri:'occ_agri', occ_craft:'occ_craft', occ_oper:'occ_oper', occ_elem:'occ_elem' };
     const picks = [], seen = {};
     (a.reg ? a.reg.coef.map((c, i) => ({ i, c })).sort((x, y) => y.c - x.c) : []).forEach(o => {
       const gid = GM[PRED[o.i].id]; if(o.c > 0 && gid && D && D.GIDX[gid] != null && !seen[gid] && picks.length < 3){ seen[gid] = 1; picks.push({ gid, w:o.c, l:isSk() ? PRED[o.i].sk : PRED[o.i].en }); }
@@ -7496,7 +7764,7 @@ async function startMystery(seedIn){
   // hidden demographic tilts so the geography is not just a flat swing (3-5 of them, bigger, never on the merged Demokrati chip)
   S.demoShifts = {}; const tilts = [];
   try{
-    const gs = DM && DM.GROUPS ? DM.GROUPS.filter(g => g.dim !== 'sex') : [];
+    const gs = DM && DM.GROUPS ? DM.GROUPS.filter(g => g.dim !== 'sex' && !g.hide) : [];
     const top = parties.filter(p => !(merged && p.slug === 'demokrati')).sort((a, b) => truth[b.slug] - truth[a.slug]).slice(0, 7);
     const n = 3 + Math.floor(r() * 3);
     for(let i = 0; i < n && gs.length && top.length; i++){
@@ -7512,7 +7780,7 @@ async function startMystery(seedIn){
   if(UI.refreshSliders) UI.refreshSliders();
   UI.afterExternalSwingChange(); UI.switchToSimulator();
   document.body.classList.add('mystery');
-  const dur = $('duration'); if(dur){ dur.value = 45; dur.dispatchEvent(new Event('input', { bubbles:true })); dur.dispatchEvent(new Event('change', { bubbles:true })); }
+  const dur = $('duration'); if(dur){ dur.value = myDur; dur.dispatchEvent(new Event('input', { bubbles:true })); dur.dispatchEvent(new Event('change', { bubbles:true })); }
   window.__ED_ORDER_SEED = seed | 0 || 1; myst = { seed, base: Object.assign({}, base), truth, sum, merged, TOT, tilts };
   toast(T('Voľobná noc naslepo · seed ', 'Mystery night · seed ') + seed + ' — ' + T('výsledok je skrytý, sčítavanie beží…', 'the result is hidden, counting is under way…'), 7000);
   setTimeout(() => { const b = $('btnStart'); if(b){ b.disabled = false; b.click(); } }, 500);
@@ -7523,6 +7791,26 @@ async function startMystery(seedIn){
     if(ps === 'idle' && !document.body.classList.contains('mystery')) clearInterval(startMystery._iv);
   }, 600);
 }
+function mysteryDialog(){
+  const sv = (() => { try{ return +localStorage.getItem('edMystDur') || 45; }catch(e){ return 45; } })();
+  let m = $('mysCfg'); if(!m){ m = document.createElement('div'); m.id = 'mysCfg'; m.className = 'ed5-modal'; m.setAttribute('role', 'dialog'); document.body.appendChild(m); }
+  const bl = window.__ED_BIGLATE !== false;
+  m.innerHTML = `<div class="ed5-card" style="width:min(440px,100%)"><button class="ed5-x" aria-label="${T('Zavrieť', 'Close')}">✕</button>
+    <h3 style="margin:4px 0 6px">${T('Voľby naslepo', 'Mystery night')}</h3>
+    <p class="pz-fine" style="margin:0 0 12px">${T('Náhodný skrytý výsledok. Odhalí sa po sčítaní.', 'A random hidden result, revealed once the count ends.')}</p>
+    <div class="f-label" style="display:flex;justify-content:space-between;margin-bottom:6px"><span>${T("Dĺžka noci", "Night length")}</span><b id="mcVal">${sv} s</b></div>
+    <input type="range" id="mcDur" min="15" max="300" step="5" value="${sv}" style="width:100%">
+    <div class="pz-fine" style="display:flex;justify-content:space-between"><span>15 s</span><span>${T('5 min', '5 min')}</span></div>
+    <label class="tiny-note" style="display:flex;gap:8px;align-items:center;margin:12px 0"><input type="checkbox" id="mcBig" ${bl ? 'checked' : ''}><span>${T('Okrsky veľkých miest hlásia neskôr', 'Big-city polling districts report later')}</span></label>
+    <div class="mp-btns"><button type="button" class="active" id="mcGo" style="background:var(--accent-blue,#4C8DFF);color:#fff;border:0;border-radius:8px;padding:10px 16px;font-size:14px">${T('▶ Spustiť noc', '▶ Start the night')}</button></div></div>`;
+  const close = () => m.classList.remove('open');
+  m.onclick = e => { if(e.target === m) close(); }; m.querySelector('.ed5-x').onclick = close;
+  const fmt = v => v >= 60 ? Math.floor(v / 60) + ' min ' + (v % 60 ? v % 60 + ' s' : '') : v + ' s';
+  const r = $('mcDur'), val = $('mcVal'); val.textContent = fmt(+r.value); r.oninput = () => { val.textContent = fmt(+r.value); };
+  $('mcGo').onclick = () => { const d = +r.value; try{ localStorage.setItem('edMystDur', d); localStorage.setItem('edBigLate', $('mcBig').checked ? '1' : '0'); }catch(e){} window.__ED_BIGLATE = $('mcBig').checked; const bb = $('bigLate'); if(bb) bb.checked = window.__ED_BIGLATE; myDur = d; close(); startMystery(); };
+  m.classList.add('open');
+}
+let myDur = 45;
 function revealMystery(){
   if(!myst) return; document.body.classList.remove('mystery'); document.body.classList.add('mystery-done');
   const { base, truth, sum, merged, seed, TOT, tilts } = myst, P = U().PARTY_BY_SLUG;
@@ -7999,11 +8287,11 @@ function init(){
   const lab = () => { $('btnMystery').innerHTML = ICON_DICE + '<span>' + T('Voľby naslepo', 'Mystery night') + '</span>'; $('btnMatchup').innerHTML = ICON_COL + '<span>' + T('Prezident: súboj', 'President: runoff') + '</span>';
     $('btnMystery').title = T('Náhodný skrytý výsledok, odhalený po sčítaní', 'A random hidden result, revealed once the count ends'); $('btnMatchup').title = T('Simulátor druhého kola prezidentských volieb', 'Presidential runoff simulator'); };
   lab(); ['langSk', 'langEn'].forEach(id => { const b = $(id); if(b) b.addEventListener('click', () => setTimeout(lab, 0)); });
-  $('btnMystery').addEventListener('click', () => startMystery());
+  $('btnMystery').addEventListener('click', () => mysteryDialog());
   $('btnMatchup').addEventListener('click', openMatchup);
 }
 if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(init, 0)); else setTimeout(init, 0);
-window.__ED_EXT4 = { startMystery, openMatchup, projCompute };
+window.__ED_EXT4 = { startMystery, openMatchup, projCompute, AFF, PK };
 })();
 
 /* ext5: realistic count order, coalition builder, bellwether okresy, accessibility */
@@ -8036,6 +8324,12 @@ function orderUI(){
   const fill = () => { $('orderLbl').textContent = T('Poradie sčítania', 'Count order');
     $('orderSel').innerHTML = [['real', 'Realistické (malé obce skôr, mestá neskôr)', 'Realistic (small places earlier, cities later)'], ['size', 'Od najmenších po najväčšie', 'Smallest to largest'], ['random', 'Náhodné', 'Random']].map(o => '<option value="' + o[0] + '"' + (o[0] === window.__ED_ORDER_MODE ? ' selected' : '') + '>' + T(o[1], o[2]) + '</option>').join(''); };
   fill(); $('orderSel').addEventListener('change', e => { window.__ED_ORDER_MODE = e.target.value; lsSet('edOrder', e.target.value); });
+  window.__ED_BIGLATE = lsGet('edBigLate', '1') === '1';
+  const bl = document.createElement('label'); bl.className = 'tiny-note bl-row'; bl.style.cssText = 'display:flex;gap:8px;align-items:center;margin:6px 0 10px';
+  bl.innerHTML = '<input type="checkbox" id="bigLate"' + (window.__ED_BIGLATE ? ' checked' : '') + '><span id="bigLateLbl"></span>'; f.insertAdjacentElement('afterend', bl);
+  const fl = () => { $('bigLateLbl').textContent = T('Okrsky veľkých miest hlásia neskôr (realistickejšie)', 'Big-city polling districts report later (more realistic)'); }; fl();
+  $('bigLate').addEventListener('change', e => { window.__ED_BIGLATE = e.target.checked; lsSet('edBigLate', e.target.checked ? '1' : '0'); });
+  ['langSk', 'langEn'].forEach(id => { const b = $(id); if(b) b.addEventListener('click', () => setTimeout(fl, 0)); });
   ['langSk', 'langEn'].forEach(id => { const b = $(id); if(b) b.addEventListener('click', () => setTimeout(fill, 0)); });
 }
 
@@ -8115,9 +8409,9 @@ function bwBuild(){
   LEVELS.forEach(lv => { for(const k in out.vote[lv]){ const o = out.vote[lv][k]; o.d = o.ds.reduce((x, y) => x + y, 0)/o.ds.length; } });
   /* demographic distance: root-mean-square z-distance of the population mix from the national mix */
   const D = window.__ED_DEMO; if(D){
-    const use = ['age_senior', 'rel_none', 'rel_rc', 'rel_ev', 'rel_gk', 'rel_rf', 'rel_or', 'area_city', 'edu_uni', 'edu_sec', 'edu_basic', 'nat_hu', 'nat_roma'].map(id => D.GIDX[id]).filter(i => i != null);
+    const use = ['age_senior', 'rel_none', 'rel_rc', 'rel_ev', 'rel_gk', 'rel_rf', 'rel_or', 'area_city', 'edu_uni', 'edu_sec', 'edu_basic', 'nat_hu', 'nat_roma', 'act_unemp', 'act_stud', 'emp_entrep', 'occ_spec', 'occ_agri', 'occ_oper', 'occ_elem'].map(id => D.GIDX[id]).filter(i => i != null);
     LEVELS.forEach(lv => {
-      const sums = {}; for(const c in D.RAW){ if(!MI[c]) continue; const k = keyOf(c, lv), a = sums[k] || (sums[k] = new Array(20).fill(0)), v = D.RAW[c]; for(let i = 0; i < 20; i++) a[i] += v[i] || 0; }
+      const sums = {}; for(const c in D.RAW){ if(!MI[c]) continue; const k = keyOf(c, lv), a = sums[k] || (sums[k] = new Array(D.RAWN).fill(0)), v = D.RAW[c]; for(let i = 0; i < D.RAWN; i++) a[i] += v[i] || 0; }
       const keys = Object.keys(sums), X = keys.map(k => use.map(i => D.GROUPS[i].f(sums[k]))), sd = use.map((_, j) => { const m = X.reduce((a, r) => a + r[j], 0)/X.length; return Math.sqrt(X.reduce((a, r) => a + (r[j] - m)**2, 0)/X.length) || 1e-6; });
       keys.forEach((k, r) => { if(!sums[k][0]) return; out.demo[lv][k] = { d:Math.sqrt(X[r].reduce((a, x, j) => a + ((x - D.NAT[use[j]])/sd[j])**2, 0)/use.length) }; });
     });
@@ -8327,7 +8621,7 @@ function init(){
   orderUI(); motionToggle(); a11y(); swingToggle(); wireOverlays();
 }
 function syncTools(){ let pres = false; try{ pres = ST().CE().type === 'presidential'; }catch(e){ return; }
-  const m = $('btnMatchup'), c = $('btnCoal'); if(m) m.hidden = false; if(c) c.hidden = pres; swingBtn(); wireOverlays(); }
+  const m = $('btnMatchup'), c = $('btnCoal'); if(m) m.hidden = true; if(c) c.hidden = pres; swingBtn(); wireOverlays(); }
 setTimeout(init, 800); setInterval(() => { if(!document.hidden) a11y(); }, 1500); setInterval(() => { if(!document.hidden) syncTools(); }, 300);
 window.__ED_EXT5 = { overlayPass, openCoalition, openBellwether, minimalMajorities };
 })();
@@ -8668,11 +8962,11 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) addEvent
   window.__ED_OKR_ACTIVE = () => !!geoOf();
   window.__ED_OKR_DRAW = (ctx, proj) => {
     const G = geoOf(); if(!G) return;
-    const cs = getComputedStyle(document.documentElement), line = cs.getPropertyValue('--bg-panel').trim() || '#fff';
+    const line = document.documentElement.getAttribute('data-theme') === 'light' ? '#FFFFFF' : '#0A101E';   // the same seam colour the municipality map uses
     for(const [k, v] of Object.entries(G.g.okr)){
       const n = zid(k, v), c = winnerCol(G.d, n), on = isOn(n, v, hoverOk) || isOn(n, v, detail); path(ctx, proj, v.g);
       ctx.globalAlpha = on ? 1 : 0.94; ctx.fillStyle = c; ctx.fill('evenodd'); ctx.globalAlpha = 1;
-      ctx.lineJoin = 'round'; ctx.strokeStyle = line; ctx.lineWidth = on ? 3.4 : 2; ctx.stroke();
+      ctx.lineJoin = 'round'; ctx.strokeStyle = line; ctx.lineWidth = on ? 3 : 1.3; ctx.stroke();
     }
     /* okrsok numbers are no longer drawn on the map; hover/click identify the zone */
   };
@@ -8839,6 +9133,252 @@ html[data-theme="dark"] #statWinner{filter:brightness(1.15)}
         setTimeout(()=>{ if(!m.contains(document.activeElement)){ const f=m.querySelector(FOC); if(f) f.focus(); } },30); } }
     else { document.querySelectorAll('[role=dialog]').forEach(d=>{d._a11y=0}); if(opener&&opener.focus&&document.contains(opener)){ try{opener.focus()}catch(e){} } opener=null; }
   }).observe(document.body,{attributes:true,subtree:true,attributeFilter:['class']});
+})();
+</script>
+
+<script>
+/* ---------- map controls: LAYER (what the map shows) and DETAIL (how fine) are separate ----------
+   The old single row mixed both (Kraje, Okresy, Obce, Body, Posun, Demografia) and Demografia carried a second level toggle of its own.
+   The old buttons stay in the page as the engine (hidden); these two groups click them, so every other part of the app is unchanged. */
+(function(){
+  "use strict";
+  window.addEventListener('load', () => setTimeout(init, 60));
+  function init(){
+    const engine = document.getElementById('mapModeSeg'); if(!engine || document.getElementById('layerSeg')) return;
+    const U = window.__ED_UTILS;
+    const sk = () => !(U && U.langState && U.langState.lang === 'en');
+    const T = (a, b) => sk() ? a : b;
+    const E = (mode) => engine.querySelector('button[data-mode="' + mode + '"]');
+    const dls = () => document.getElementById('demoLevelSeg');
+    const mk = (id, items) => { const d = document.createElement('div'); d.className = 'seg'; d.id = id; d.setAttribute('role', 'group'); d.innerHTML = items.map(i => '<button data-k="' + i + '"></button>').join(''); return d; };
+    const layer = mk('layerSeg', ['win', 'dots', 'shift', 'demo']), detail = mk('detailSeg', ['region', 'district', 'muni']);
+    layer.setAttribute('aria-label', 'Map layer'); detail.setAttribute('aria-label', 'Level of detail');
+    engine.insertAdjacentElement('beforebegin', layer); engine.insertAdjacentElement('beforebegin', detail);
+    engine.style.display = 'none'; { const l = dls(); if(l) l.style.display = 'none'; }
+    let lastDetail = 'muni';
+    const modeToState = () => {
+      const m = (engine.querySelector('button.active') || {}).dataset; const mode = m && m.mode;
+      if(mode === 'dots' || mode === 'shift') return { layer:mode, detail:(window.__ED_STATE.state.layerDetail) || 'muni' };
+      if(mode === 'demo'){ const a = dls() && dls().querySelector('button.active'); return { layer:'demo', detail:(a && a.dataset.l) || 'muni' }; }
+      return { layer:'win', detail:mode === 'regions' ? 'region' : mode === 'districts' ? 'district' : 'muni' };
+    };
+    const paint = () => {
+      const st = modeToState(); if(st.layer === 'win' || st.layer === 'demo') lastDetail = st.detail;
+      const lab = { win:T('Víťaz','Winner'), dots:T('Body','Dots'), shift:T('Posun','Shift'), demo:T('Demografia','Demographics') };
+      layer.querySelectorAll('button').forEach(b => { const k = b.dataset.k; b.textContent = lab[k]; b.classList.toggle('active', k === st.layer);
+        if(k === 'shift'){ const eb = E('shift'); b.classList.toggle('hidden', !eb || eb.classList.contains('hidden')); } });
+      const dlab = { region:T('Kraje','Regions'), district:T('Okresy','Districts'), muni:T('Obce','Municipalities') };
+      detail.querySelectorAll('button').forEach(b => { b.textContent = dlab[b.dataset.k]; b.classList.toggle('active', b.dataset.k === st.detail); });
+    };
+    const go = (lay, det) => {
+      if(lay === 'win'){ const eb = E(det === 'region' ? 'regions' : det === 'district' ? 'districts' : 'choropleth'); if(eb) eb.click(); }
+      else if(lay === 'dots' || lay === 'shift'){ const eb = E(lay); if(eb) eb.click(); if(window.__ED_SETDETAIL) window.__ED_SETDETAIL(det); }
+      else if(lay === 'demo'){ const eb = E('demo'); if(eb) eb.click(); const d = dls() && dls().querySelector('button[data-l="' + det + '"]'); if(d) d.click(); }
+      setTimeout(paint, 0);
+    };
+    layer.addEventListener('click', (e) => { const b = e.target.closest('button'); if(!b) return; go(b.dataset.k, lastDetail); });
+    detail.addEventListener('click', (e) => { const b = e.target.closest('button'); if(!b) return; const st = modeToState();
+      lastDetail = b.dataset.k; go(st.layer, lastDetail); });
+    const mo = new MutationObserver(() => paint());
+    engine.querySelectorAll('button').forEach(b => mo.observe(b, { attributes:true, attributeFilter:['class'] }));
+    { const l = dls(); if(l) l.querySelectorAll('button').forEach(b => mo.observe(b, { attributes:true, attributeFilter:['class'] })); }
+    ['langSk', 'langEn'].forEach(id => { const b = document.getElementById(id); if(b) b.addEventListener('click', () => setTimeout(paint, 0)); });
+    paint();
+  }
+})();
+</script>
+
+<script>
+/* ---------- demographic metric picker (replaces the long native dropdown) ---------- */
+(function(){
+  "use strict";
+  window.addEventListener('load', () => setTimeout(init, 120));
+  function init(){
+    const sel = document.getElementById('demoMetricSel'); if(!sel || document.getElementById('demoPickBtn')) return;
+    const U = window.__ED_UTILS, sk = () => !(U && U.langState && U.langState.lang === 'en');
+    sel.style.display = 'none';
+    const btn = document.createElement('button'); btn.id = 'demoPickBtn'; btn.type = 'button'; btn.setAttribute('aria-haspopup', 'listbox');
+    sel.insertAdjacentElement('afterend', btn);
+    const pop = document.createElement('div'); pop.id = 'demoPickPop'; pop.setAttribute('role', 'dialog'); document.body.appendChild(pop);   // fixed to the viewport: nothing in the page layout moves
+    let cat = null;
+    const short = (l) => l.replace(/\s*\(.*\)\s*$/, '');
+    const groups = () => [...sel.querySelectorAll('optgroup')].map(g => ({ label: short(g.label), opts: [...g.children].map(o => ({ v: o.value, t: o.textContent.replace(/\s*\((% [^)]*|obyvateľov|zamestnaných)\)\s*$/i, '') })) }));
+    const current = () => { const G = groups(); for(const g of G){ const o = g.opts.find(x => x.v === sel.value); if(o) return { g, o }; } return null; };
+    const label = () => { const c = current(); btn.innerHTML = c ? `<small>${c.g.label}</small><b>${c.o.t}</b><span aria-hidden="true">▾</span>` : '<b>—</b>'; btn.classList.toggle('on', !sel.classList.contains('hidden') && document.querySelector('#layerSeg .active') && document.querySelector('#layerSeg .active').dataset.k === 'demo'); };
+    const draw = () => {
+      const G = groups(), c = current(); if(!cat || !G.some(g => g.label === cat)) cat = c ? c.g.label : (G[0] && G[0].label);
+      pop.innerHTML = `<div class="dpp-cats">${G.map(g => `<button type="button" class="dpp-cat${g.label === cat ? ' active' : ''}" data-c="${g.label}">${g.label}</button>`).join('')}</div>` +
+        `<div class="dpp-list">${(G.find(g => g.label === cat) || { opts: [] }).opts.map(o => `<button type="button" class="dpp-m${o.v === sel.value ? ' active' : ''}" data-v="${o.v}">${o.t}</button>`).join('')}</div>`;
+    };
+    const place = () => { const br = btn.getBoundingClientRect(); pop.style.left = Math.max(10, Math.min(br.left, window.innerWidth - pop.offsetWidth - 10)) + 'px'; pop.style.top = Math.min(br.bottom + 6, window.innerHeight - 140) + 'px'; };
+    const open = () => { draw(); pop.classList.add('open'); place(); };
+    const close = () => pop.classList.remove('open');
+    btn.addEventListener('click', (e) => { e.stopPropagation(); pop.classList.contains('open') ? close() : open(); });
+    pop.addEventListener('click', (e) => {
+      e.stopPropagation(); const c = e.target.closest('.dpp-cat'), m = e.target.closest('.dpp-m');
+      if(c){ cat = c.dataset.c; draw(); }
+      else if(m){ sel.value = m.dataset.v; sel.dispatchEvent(new Event('change', { bubbles: true })); label(); close(); }
+    });
+    document.addEventListener('click', (e) => { if(!pop.contains(e.target)) close(); });
+    document.addEventListener('keydown', (e) => { if(e.key === 'Escape') close(); });
+    let last = ''; setInterval(() => { const k = sel.value + '|' + sel.classList.contains('hidden') + '|' + sel.options.length + '|' + sk() + '|' + ((document.querySelector('#layerSeg .active') || {}).dataset || {}).k; if(k !== last){ last = k; label(); if(!btn.classList.contains('on')) close(); } }, 300);
+    label();
+  }
+})();
+</script>
+
+<script>
+/* ============================================================
+   Presidential runoff matchup panel (docked, presidential elections only).
+   Base = the real round-1 candidate votes per municipality. Voters of every
+   other candidate are split between the two finalists with a transfer slider.
+   Default transfers mix two signals: (1) how municipalities that voted for
+   the candidate also voted for each finalist (weighted correlation) and
+   (2) an illustrative party-affinity prior where a candidate has a party.
+   ============================================================ */
+(function(){
+"use strict";
+const $ = id => document.getElementById(id), U = () => window.__ED_UTILS, ST = () => window.__ED_STATE;
+const isSk = () => { const u = U(); return !(u && u.langState && u.langState.lang === 'en'); };
+const T = (sk, en) => isSk() ? sk : en;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const dec = (x, d) => (+x).toFixed(d == null ? 1 : d).replace('.', isSk() ? ',' : '.');
+const PARTY_OF = { peter_pellegrini:'hlas_sd', igor_matovic:'olano_a_priatelia_ku_a_za_ludi', andrej_danko:'sns', krisztian_forro:'szovetseg_aliancia', marian_kotleba:'lsns', milan_krajniak:'sme_rodina', frantisek_miklosko:'kdh' };
+const AFFKEY = { ivan_korcok:'korcok', peter_pellegrini:'pellegrini', igor_matovic:'matovic', stefan_harabin:'harabin', milan_uhrik:'uhrik' };
+let M = null, key = '', tmr = 0;
+
+function ctxOf(){
+  let st, cur; try{ st = ST(); cur = st.CE(); }catch(e){ return null; }
+  if(!cur || cur.type !== 'presidential') return null;
+  const E = U().DATA.elections, id = cur.round === 1 ? st.state.electionId : cur.pairElection, r1 = E[id]; if(!r1) return null;
+  return { id, r1, r2real:E['prez' + r1.year + '_kolo2'] || null };
+}
+function muniRows(c){ const mu = c.r1.municipalities, out = []; Object.keys(mu).forEach(k => { if(mu[k] && mu[k].total_votes > 0) out.push([k, mu[k]]); }); return out; }
+function wcorr(rows, a, b){
+  let W = 0, ma = 0, mb = 0; rows.forEach(([, m]) => { const w = m.total_votes; W += w; ma += w * (m.votes[a] || 0) / m.total_votes; mb += w * (m.votes[b] || 0) / m.total_votes; }); ma /= W; mb /= W;
+  let sab = 0, saa = 0, sbb = 0; rows.forEach(([, m]) => { const w = m.total_votes, x = (m.votes[a] || 0) / m.total_votes - ma, y = (m.votes[b] || 0) / m.total_votes - mb; sab += w * x * y; saa += w * x * x; sbb += w * y * y; });
+  return saa > 0 && sbb > 0 ? sab / Math.sqrt(saa * sbb) : 0;
+}
+function natShare(c){ const n = c.r1.national, o = {}; c.r1.parties.forEach(p => o[p.slug] = (n.votes[p.slug] || 0) / n.total_votes * 100); return o; }
+function defaults(c){
+  const rows = muniRows(c), A = M.a, B = M.b, ex = window.__ED_EXT4 || {}, AFF = ex.AFF || {}, PK = ex.PK || [], t = {};
+  c.r1.parties.forEach(p => {
+    const k = p.slug; if(k === A || k === B) return;
+    const d = wcorr(rows, k, A) - wcorr(rows, k, B); let v = 0.5 + 0.25 * d;
+    const aa = AFF[AFFKEY[A]], bb = AFF[AFFKEY[B]], i = PK.indexOf(PARTY_OF[k]);
+    if(aa && bb && i >= 0) v = (v + (aa.a[i] + .04) / (aa.a[i] + bb.a[i] + .08)) / 2;
+    t[k] = Math.max(.03, Math.min(.97, v));
+  });
+  M.t = t;
+}
+function init(c){
+  const sh = natShare(c), top = Object.keys(sh).sort((x, y) => sh[y] - sh[x]);
+  let a = top[0], b = top[1]; const r2 = c.r2real; if(r2 && r2.parties.length === 2){ a = r2.parties[0].slug; b = r2.parties[1].slug; }
+  M = { id:c.id, a, b, ab:.12, t:{} }; defaults(c);
+}
+function compute(c){
+  const rows = muniRows(c), out = {}; let TA = 0, TB = 0, wa = 0, wb = 0;
+  rows.forEach(([code, m]) => {
+    let A = m.votes[M.a] || 0, B = m.votes[M.b] || 0;
+    c.r1.parties.forEach(p => { const k = p.slug; if(k === M.a || k === M.b) return; const v = (m.votes[k] || 0) * (1 - M.ab); A += v * M.t[k]; B += v * (1 - M.t[k]); });
+    const a = Math.round(A), b = Math.round(B); out[code] = { total_votes:a + b, votes:{ [M.a]:a, [M.b]:b } }; TA += a; TB += b; if(a > b) wa++; else wb++;
+  });
+  return { muni:out, TA, TB, wa, wb, pa:TA / (TA + TB) * 100, pb:TB / (TA + TB) * 100 };
+}
+const party = (c, s) => c.r1.parties.find(p => p.slug === s);
+function render(){
+  const c = ctxOf(), P = $('matchPanel'); if(!P) return;
+  if(!c){ P.classList.add('hidden'); return; }
+  P.classList.remove('hidden');
+  if(!M || M.id !== c.id) init(c);
+  const pa = party(c, M.a), pb = party(c, M.b), r = compute(c), sh = natShare(c), last = s => s.split(' ').pop();
+  const opts = sel => c.r1.parties.slice().sort((x, y) => sh[y.slug] - sh[x.slug]).map(p => `<option value="${p.slug}" ${p.slug === sel ? 'selected' : ''}>${esc(p.name)} (${dec(sh[p.slug])} %)</option>`).join('');
+  let real = '';
+  if(c.r2real && c.r2real.parties.length === 2 && [M.a, M.b].every(s => c.r2real.parties.some(p => p.slug === s))){
+    const n = c.r2real.national, tt = (n.votes[M.a] || 0) + (n.votes[M.b] || 0), ra = (n.votes[M.a] || 0) / tt * 100;
+    real = `<p class="mp-real">${T('Skutočné 2. kolo','Actual runoff')}: ${dec(ra)} % – ${dec(100 - ra)} % · ${T('odchýlka modelu','model error')} ${dec(Math.abs(r.pa - ra))} ${T('b.','pp')}</p>`;
+  }
+  const others = c.r1.parties.filter(p => p.slug !== M.a && p.slug !== M.b && sh[p.slug] >= 0.3).sort((x, y) => sh[y.slug] - sh[x.slug]);
+  P.innerHTML = `<div class="panel-head"><h2>${T('Súboj o prezidenta','Presidential matchup')}</h2><span class="sub">${T('hypotetické 2. kolo z výsledkov 1. kola','hypothetical runoff from round-1 results')} ${c.r1.year}</span></div>
+  <div class="mp-body">
+    <div class="mp-pick"><select id="mpA" aria-label="A">${opts(M.a)}</select><span>vs</span><select id="mpB" aria-label="B">${opts(M.b)}</select></div>
+    <div class="pz-bar"><i style="width:${r.pa}%;background:${pa.color}"></i><i style="width:${r.pb}%;background:${pb.color}"></i></div>
+    <div class="pz-nums"><div style="--c:${pa.color}"><b>${dec(r.pa)}%</b><span>${esc(pa.name)}</span><small>${r.wa} ${T('obcí','municipalities')}</small></div><div style="--c:${pb.color}" class="r"><b>${dec(r.pb)}%</b><span>${esc(pb.name)}</span><small>${r.wb} ${T('obcí','municipalities')}</small></div></div>
+    ${real}
+    <h5>${T('Kam idú voliči ostatných kandidátov','Where the other candidates’ voters go')}</h5>
+    <label class="pz-sl mp-ab"><span>${T('Nepôjdu voliť','Stay home')}</span><input type="range" min="0" max="60" value="${Math.round(M.ab * 100)}" data-ab="1"><em>${Math.round(M.ab * 100)} %</em></label>
+    ${others.map(p => `<label class="pz-sl"><span><i style="background:${p.color}"></i>${esc(last(p.name))} · ${dec(sh[p.slug])}%</span><input type="range" min="0" max="100" value="${Math.round(M.t[p.slug] * 100)}" data-k="${p.slug}"><em>${Math.round(M.t[p.slug] * 100)}% → ${esc(last(pa.name))}</em></label>`).join('')}
+    <div class="mp-btns"><button type="button" id="mpMap" class="active">${T('Zobraziť na mape','Show on the map')}</button><button type="button" id="mpReset">${T('Obnoviť odhady','Reset estimates')}</button><button type="button" id="mpParty">${T('Model podľa strán…','Party model…')}</button></div>
+    <p class="pz-fine">${T('Ilustratívny model: predvolené presuny kombinujú podobnosť výsledkov v obciach s odhadom afinity strán. Upravte posuvníky.','Illustrative model: default transfers combine how similarly municipalities voted with a rough party-affinity prior. Tune the sliders.')}</p>
+  </div>`;
+  const re = () => render();
+  $('mpA').onchange = e => { M.a = e.target.value; if(M.a === M.b) M.b = Object.keys(sh).find(k => k !== M.a); defaults(c); re(); };
+  $('mpB').onchange = e => { M.b = e.target.value; if(M.a === M.b) M.a = Object.keys(sh).find(k => k !== M.b); defaults(c); re(); };
+  P.querySelectorAll('input[type=range]').forEach(inp => inp.addEventListener('change', () => {
+    if(inp.dataset.ab) M.ab = inp.value / 100; else M.t[inp.dataset.k] = inp.value / 100; re(); }));
+  P.querySelectorAll('input[type=range]').forEach(inp => inp.addEventListener('input', () => { const em = inp.nextElementSibling; if(em) em.textContent = inp.value + (inp.dataset.ab ? ' %' : '% → ' + last(pa.name)); }));
+  $('mpReset').onclick = () => { defaults(c); M.ab = .12; re(); };
+  $('mpParty').onclick = () => { if(window.__ED_EXT4) window.__ED_EXT4.openMatchup(); };
+  $('mpMap').onclick = () => {
+    const E = U().DATA.elections, lab = T('PREZ ' + c.r1.year + ' — hypotetický súboj (' + pa.name + ' vs. ' + pb.name + ')', 'PREZ ' + c.r1.year + ' — hypothetical matchup (' + pa.name + ' vs. ' + pb.name + ')');
+    E.prez_matchup = { id:'prez_matchup', label:lab, year:c.r1.year, type:'presidential', round:2, pairElection:c.id, isDynamic:true, parties:[pa, pb], municipalities:r.muni, national:{ total_votes:r.TA + r.TB, votes:{ [M.a]:r.TA, [M.b]:r.TB } } };
+    window.__ED_SWITCH('prez_matchup');
+  };
+}
+function tick(){
+  const c = ctxOf(), P = $('matchPanel'); if(!P) return;
+  const k = c ? c.id + '|' + (U().langState && U().langState.lang) : 'x';
+  if(k !== key){ key = k; if(c && (!M || M.id !== c.id)) M = null; render(); }
+}
+setInterval(() => { if(!document.hidden) tick(); }, 400);
+})();
+</script>
+<style>
+#matchPanel .mp-body{padding:4px 2px}
+.mp-pick{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;margin-bottom:10px;font-size:12px;color:var(--text-tertiary)}
+.mp-pick select{min-width:0;width:100%;background:var(--bg-elevated);color:var(--text-primary);border:1px solid var(--border,#2a3350);border-radius:8px;padding:8px;font-size:13px}
+.mp-btns{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 6px}
+.mp-btns button{background:var(--bg-elevated);color:var(--text-primary);border:1px solid var(--border,#2a3350);border-radius:8px;padding:8px 12px;font-size:13px;min-height:36px}
+.mp-btns button.active{background:var(--accent,#4C8DFF);border-color:var(--accent,#4C8DFF);color:#fff}
+.mp-real{font-size:12px;color:var(--text-secondary);margin:2px 0 8px}
+#matchPanel .pz-sl{grid-template-columns:120px 1fr 100px}
+</style>
+
+<style id="hdrCompact">
+/* header option "compact" (default on phones/tablets): 2 rows; tools/language/theme live behind the ⋯ button. "classic" restores the old header. */
+.hdr-style{display:none}
+@media (max-width:900px){
+  html:not([data-hdr="classic"]) .hdr-more{display:inline-flex;align-items:center;justify-content:center;font-size:18px;line-height:1;order:4;flex:none}
+  html:not([data-hdr="classic"]) header.topbar{gap:8px;padding:6px 10px}
+  html:not([data-hdr="classic"]) header.topbar .homebtn{order:1;padding:0;width:36px;height:36px;min-height:36px;justify-content:center;flex:none}
+  html:not([data-hdr="classic"]) header.topbar .homebtn span{display:none}
+  html:not([data-hdr="classic"]) header.topbar .brand{order:2;flex:1 1 0;min-width:0;overflow:hidden}
+  html:not([data-hdr="classic"]) .brand .wordmark{display:flex !important;flex-direction:row !important;flex-wrap:nowrap;align-items:baseline;gap:5px;line-height:1;white-space:nowrap}
+  html:not([data-hdr="classic"]) .brand .wordmark .wm-top,html:not([data-hdr="classic"]) .brand .wordmark .wm-bot{font-size:14.5px !important;display:inline-flex !important}
+  html:not([data-hdr="classic"]) header.topbar .election-switch{order:3;flex:none}
+  html:not([data-hdr="classic"]) header.topbar .mode-tabs{order:5;flex:1 1 100%;display:flex;padding:2px;min-height:0}
+  html:not([data-hdr="classic"]) header.topbar .mode-tabs button{flex:1;min-height:34px;padding-top:5px;padding-bottom:5px}
+  html:not([data-hdr="classic"]) header.topbar .lang-toggle,html:not([data-hdr="classic"]) header.topbar .theme-toggle,html:not([data-hdr="classic"]) header.topbar .cb-toggle,html:not([data-hdr="classic"]) header.topbar .ed-tools,html:not([data-hdr="classic"]) header.topbar .status-pill{display:none}
+  html:not([data-hdr="classic"]) header.topbar.hdr-more-open .lang-toggle{display:flex;order:6}
+  html:not([data-hdr="classic"]) header.topbar.hdr-more-open .theme-toggle,html:not([data-hdr="classic"]) header.topbar.hdr-more-open .cb-toggle{display:inline-flex;order:6}
+  html:not([data-hdr="classic"]) header.topbar.hdr-more-open .ed-tools{display:flex;order:7;flex:1 1 100%;-webkit-mask-image:none;mask-image:none;flex-wrap:wrap}
+  html:not([data-hdr="classic"]) header.topbar.hdr-more-open .hdr-style{display:inline-flex;order:6}
+  html[data-hdr="classic"] .hdr-style{display:inline-flex}
+}
+.hdr-style{background:var(--bg-elevated);color:var(--text-primary);border:1px solid var(--border,#2a3350);border-radius:8px;padding:0 10px;min-height:36px;font-size:12px;align-items:center}
+</style>
+<script>
+(function(){
+  const KEY='edHdr';let v='compact';try{v=localStorage.getItem(KEY)||'compact'}catch(e){}
+  const apply=()=>{document.documentElement.setAttribute('data-hdr',v)};apply();
+  const hdr=document.querySelector('header.topbar'),mb=document.getElementById('hdrMore');if(!hdr||!mb)return;
+  const b=document.createElement('button');b.type='button';b.className='hdr-style';
+  const sk=()=>document.documentElement.lang!=='en';
+  const lab=()=>{b.textContent=(sk()?'Hlavička: ':'Header: ')+(v==='classic'?(sk()?'klasická':'classic'):(sk()?'kompaktná':'compact'))};
+  b.onclick=()=>{v=v==='classic'?'compact':'classic';try{localStorage.setItem(KEY,v)}catch(e){}apply();lab()};
+  mb.insertAdjacentElement('afterend',b);lab();new MutationObserver(lab).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+  /* in classic mode the button is hidden on small screens, so keep a way back: long-press-free fallback = ?hdr=compact */
+  const q=new URLSearchParams(location.search).get('hdr');if(q){v=q==='classic'?'classic':'compact';apply();lab()}
 })();
 </script>
 </body>

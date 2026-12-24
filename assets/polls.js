@@ -239,7 +239,7 @@ function trackerCss(){
 function mountTracker(el, o){
   trackerCss();
   const TXT = (sk, en) => (o.lang && o.lang() === 'en') ? en : sk;
-  const st = { range:180, vis:null, cursor:null, playing:0 };
+  const st = { range:180, vis:null, cursor:null, pinned:null, playing:0 };
   let T = null;
   el.classList.add('edtk'); el.innerHTML = '';
   const bar = document.createElement('div'); bar.className = 'edtk-bar';
@@ -252,17 +252,18 @@ function mountTracker(el, o){
 
   function build(){
     bar.innerHTML = '';
-    [[90,'3M'],[180,'6M'],[365,'1Y']].forEach(([d, l]) => {
+    [[90,'3M'],[180,'6M'],[365,'1Y'],[730,'2Y'],[99999,TXT('Všetko','All')]].forEach(([d, l]) => {
       const b = document.createElement('button'); b.textContent = l; b.className = st.range === d ? 'on' : '';
-      b.onclick = () => { st.range = d; build(); draw(); }; bar.appendChild(b);
+      b.onclick = () => { st.range = d; if(st.pinned != null && st.pinned < T.lastT - d * DAY) st.pinned = null; st.cursor = st.pinned; build(); draw(); }; bar.appendChild(b);
     });
     const play = document.createElement('button'); play.textContent = st.playing ? '❚❚ ' + TXT('Pauza','Pause') : '▶ ' + TXT('Prehrať','Replay');
     play.onclick = () => togglePlay(); bar.appendChild(play);
     const date = document.createElement('span'); date.className = 'edtk-date'; bar.appendChild(date); st._date = date;
+    if(st.pinned != null){ const lt = document.createElement('button'); lt.textContent = '⟲ ' + TXT('Najnovšie','Latest'); lt.onclick = () => { st.pinned = null; st.cursor = null; build(); draw(); }; bar.appendChild(lt); }
     const sp = document.createElement('span'); sp.className = 'sp'; bar.appendChild(sp);
     if(o.onApply){
       const ap = document.createElement('button'); ap.textContent = TXT('Použiť tento dátum v simulátore','Apply this date in simulator');
-      ap.onclick = () => { const x = valuesAt(T, st.cursor == null ? T.lastT : st.cursor); o.onApply(x.v, x.t, T); }; bar.appendChild(ap);
+      ap.onclick = () => { const x = valuesAt(T, st.pinned != null ? st.pinned : (st.cursor == null ? T.lastT : st.cursor)); o.onApply(x.v, x.t, T); }; bar.appendChild(ap);
     }
     note.textContent = TXT(
       'Čiara = vyhladený trend (lokálna regresia s tricube jadrom, 60-dňové okno, váha podľa veľkosti vzorky). Body = jednotlivé prieskumy.',
@@ -271,16 +272,16 @@ function mountTracker(el, o){
   }
   function togglePlay(){
     if(st.playing){ cancelAnimationFrame(st.playing); st.playing = 0; build(); return; }
-    const t0 = T.lastT - st.range * DAY, dur = 7000, start = performance.now();
+    const t0 = Math.max(T.t0, T.lastT - st.range * DAY), dur = 7000, start = performance.now();
     const step = (now) => {
       const f = Math.min(1, (now - start) / dur); st.cursor = t0 + (T.lastT - t0) * f; draw();
-      if(f < 1) st.playing = requestAnimationFrame(step); else { st.playing = 0; st.cursor = null; build(); draw(); }
+      if(f < 1) st.playing = requestAnimationFrame(step); else { st.playing = 0; st.cursor = st.pinned; build(); draw(); }
     };
     st.playing = requestAnimationFrame(step); build();
   }
   function chipsRender(){
     chips.innerHTML = '';
-    const cur = valuesAt(T, st.cursor == null ? T.lastT : st.cursor).v;
+    const cur = valuesAt(T, st.cursor == null ? (st.pinned != null ? st.pinned : T.lastT) : st.cursor).v;
     T.order.slice().sort((a, b) => (cur[b] || 0) - (cur[a] || 0)).forEach(s => {
       const c = document.createElement('span'); c.className = 'edtk-chip' + (st.vis.has(s) ? '' : ' off'); c.dataset.s = s;
       c.innerHTML = `<i style="background:${o.colorOf(s)}"></i>${escH(o.nameOf(s))} <b>${cur[s] != null ? cur[s].toFixed(1) : '–'}</b>`;
@@ -295,7 +296,7 @@ function mountTracker(el, o){
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
     const cs = getComputedStyle(el), ink = cs.getPropertyValue('--ink').trim() || '#222', mut = cs.getPropertyValue('--mut').trim() || '#888', grid = cs.getPropertyValue('--grid').trim() || '#ddd';
     const L = 30, R = 12, Tp = 10, B = 22, pw = w - L - R, ph = h - Tp - B;
-    const t1 = T.lastT, t0 = t1 - st.range * DAY;
+    const t1 = T.lastT, t0 = Math.max(T.t0, t1 - st.range * DAY);
     let mx = 6; st.vis.forEach(s => T.series[s].forEach((v, i) => { if(v != null && T.t[i] >= t0 && v > mx) mx = v; }));
     mx = Math.ceil(mx / 5) * 5;
     const X = (t) => L + (t - t0) / (t1 - t0) * pw, Y = (v) => Tp + ph - v / mx * ph;
@@ -305,8 +306,8 @@ function mountTracker(el, o){
     ctx.setLineDash([4, 4]); ctx.strokeStyle = '#E5534B'; ctx.globalAlpha = .7; ctx.beginPath(); ctx.moveTo(L, Y(5)); ctx.lineTo(w - R, Y(5)); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
     // month ticks
     ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-    const d = new Date(t0); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() + 1);
-    const every = st.range > 200 ? 2 : 1; let k = 0;
+    const spanD = (t1 - t0) / DAY; const d = new Date(t0); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() + 1);
+    const every = spanD > 900 ? 6 : spanD > 500 ? 3 : spanD > 200 ? 2 : 1; let k = 0;
     for(; d.getTime() < t1; d.setUTCMonth(d.getUTCMonth() + 1), k++){
       if(k % every) continue; const x = X(d.getTime());
       ctx.fillStyle = mut; ctx.fillText(d.toLocaleDateString(TXT('sk-SK','en-GB'), { month:'short', year:'2-digit', timeZone:'UTC' }), x, h - B + 6);
@@ -329,13 +330,18 @@ function mountTracker(el, o){
     chips.querySelectorAll('.edtk-chip').forEach(c => { const v = vv.v[c.dataset.s]; c.querySelector('b').textContent = v != null ? v.toFixed(1) : '–'; });
   }
   function at(e){ const r = cv.getBoundingClientRect(), g = st._geo; const x = Math.max(0, Math.min(1, ((e.clientX - r.left) - g.L) / g.pw)); return g.t0 + x * (g.t1 - g.t0); }
-  canvas.addEventListener('pointermove', e => { if(st.playing) return; st.cursor = at(e); draw(); });
-  canvas.addEventListener('pointerleave', () => { if(st.playing) return; st.cursor = null; draw(); });
-  canvas.addEventListener('click', e => { if(!st.playing) { st.cursor = at(e); draw(); } });
+  // hover previews; click / tap / drag PINS a date (it stays when the pointer leaves, so "Apply" uses it)
+  let drag = false;
+  const pin = e => { st.pinned = at(e); st.cursor = st.pinned; draw(); };
+  canvas.addEventListener('pointerdown', e => { if(st.playing) return; drag = true; try{ canvas.setPointerCapture(e.pointerId); }catch(_){} pin(e); });
+  canvas.addEventListener('pointermove', e => { if(st.playing) return; if(drag) pin(e); else if(st.pinned == null){ st.cursor = at(e); draw(); } });
+  const up = e => { if(!drag) return; drag = false; build(); draw(); };
+  canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+  canvas.addEventListener('pointerleave', () => { if(st.playing || drag) return; if(st.pinned == null){ st.cursor = null; draw(); } });
   const ro = new ResizeObserver(() => { if(T) draw(); }); ro.observe(cv);
   return {
     set(rows){
-      T = trend(rows); const sel = new Set(T.order.slice(0, 6));
+      T = trend(rows, { span: o.span || 1500, step: 3 }); const sel = new Set(T.order.slice(0, 6));
       st.vis = (st.vis && st.vis.size) ? new Set(Array.from(st.vis).filter(s => T.order.includes(s))) : sel; if(!st.vis.size) st.vis = sel;
       build(); draw(); return T;
     },

@@ -63,43 +63,61 @@ function dhondt(shares, seats, thr){
 /* ---------- polls ---------- */
 let pollState = null;
 const LEADER = { smer_sd:'Robert Fico', ps:'Michal Šimečka', ps_demokrati:'Michal Šimečka', hlas_sd:'Matúš Šutaj Eštok', olano_a_priatelia_ku_a_za_ludi:'Igor Matovič',
-  sas:'Branislav Gröhling', sns:'Andrej Danko', republika:'Milan Uhrík', sme_rodina:'Boris Kollár', lsns:'Marian Kotleba', szovetseg_aliancia:'Krisztián Forró', demokrati:'Eduard Heger', kdh:'Milan Majerský' };
+  sas:'Branislav Gröhling', sns:'Andrej Danko', republika:'Milan Uhrík', sme_rodina:'Boris Kollár', lsns:'Marian Kotleba', szovetseg_aliancia:'Krisztián Forró', demokrati:'Jaroslav Naď', kdh:'Milan Majerský' };
 const PHOTO = {}, LOGO = {};
 const WTS = { smer_sd:['Direction – Social Democracy','Smer–SD'], ps:['Progressive Slovakia'], ps_demokrati:['Progressive Slovakia'], hlas_sd:['Voice – Social Democracy','Hlas–SD'], olano_a_priatelia_ku_a_za_ludi:['Ordinary People and Independent Personalities','OĽaNO'],
   kdh:['Christian Democratic Movement','Christian Democratic Movement (Slovakia)','Kresťanskodemokratické hnutie'], sas:['Freedom and Solidarity'], sns:['Slovak National Party'],
   republika:['Republika Movement','Republika (political party)','Republika (Slovak political party)','Hnutie Republika'], szovetseg_aliancia:['Hungarian Alliance (Slovak political party)','Alliance (Slovak political party)'],
-  sme_rodina:['We Are Family (Slovakia)','We Are Family (political party)','Sme rodina'], lsns:['People\'s Party Our Slovakia','Kotleba – People\'s Party Our Slovakia'], demokrati:['Democrats (Slovak political party)','Democrats (Slovakia)'] };
+  sme_rodina:['We Are Family (Slovakia)','We Are Family (political party)','Sme rodina'], lsns:['People\'s Party Our Slovakia','Kotleba – People\'s Party Our Slovakia'], demokrati:['Democrats (Slovakia)','Democrats (Slovak political party)'] };
 const WT = {}; Object.keys(WTS).forEach(k => WT[k] = WTS[k][0]);
 async function loadLogos(slugs){
   const want = slugs.filter(sl => WTS[sl] && !(sl in LOGO)); if(!want.length) return;
   want.forEach(sl => LOGO[sl] = null);
   const titles = Array.from(new Set([].concat.apply([], want.map(sl => WTS[sl]))));
   try{
-    const r = await fx('https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&prop=pageprops|pageimages&ppprop=wikibase_item&piprop=thumbnail&pithumbsize=300&pilicense=any&redirects=1&titles=' + encodeURIComponent(titles.join('|')));
+    const r = await fx('https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&prop=pageprops|pageimages&ppprop=wikibase_item&piprop=thumbnail|name&pithumbsize=300&pilicense=any&redirects=1&titles=' + encodeURIComponent(titles.join('|')));
     const j = await r.json(), q = j.query || {}, nm = {}, rd = {}, by = {};
     (q.normalized||[]).forEach(x => nm[x.from] = x.to); (q.redirects||[]).forEach(x => rd[x.from] = x.to); (q.pages||[]).forEach(p => by[p.title] = p);
-    const pageOf = t => { let n = nm[t] || t; n = rd[n] || n; return by[n]; };
-    const noImg = [];
-    want.forEach(sl => { for(const t of WTS[sl]){ const p = pageOf(t); if(p && p.thumbnail){ LOGO[sl] = p.thumbnail.source; return; } } noImg.push(sl); });
-    // fallback: Wikidata logo for pages that exist but carry no page image
-    const ids = {}; noImg.forEach(sl => { for(const t of WTS[sl]){ const p = pageOf(t); if(p && p.pageprops && p.pageprops.wikibase_item){ ids[sl] = p.pageprops.wikibase_item; return; } } });
+    const pageOf = t => { let n = nm[t] || t; n = rd[n] || n; const p = by[n]; return p && !p.missing ? p : null; };
+    // one page per party (the first listed title that exists); its Wikidata logo wins, and a page image is used only when it is itself a logo, never a politician's photo
+    const LOGOISH = /logo|emblem|znak|symbol|flag|coat|\.svg/i, pg = {};
+    want.forEach(sl => { for(const t of WTS[sl]){ const p = pageOf(t); if(p){ pg[sl] = p; return; } } });
+    const ids = {}; Object.keys(pg).forEach(sl => { if(pg[sl].pageprops && pg[sl].pageprops.wikibase_item) ids[sl] = pg[sl].pageprops.wikibase_item; });
     const idl = Array.from(new Set(Object.values(ids)));
     if(idl.length){
-      const w = await (await fx('https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&origin=*&props=claims&ids=' + idl.join('|'))).json();
-      Object.keys(ids).forEach(sl => { const c = ((w.entities||{})[ids[sl]]||{}).claims || {}; const k = (c.P154 || c.P8972 || [])[0]; const v = k && k.mainsnak && k.mainsnak.datavalue && k.mainsnak.datavalue.value;
-        if(v) LOGO[sl] = 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(v.replace(/ /g, '_')) + '?width=320'; });
+      try{
+        const w = await (await fx('https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&origin=*&props=claims&ids=' + idl.join('|'))).json();
+        Object.keys(ids).forEach(sl => { const c = ((w.entities||{})[ids[sl]]||{}).claims || {}; const k = (c.P154 || c.P8972 || [])[0]; const v = k && k.mainsnak && k.mainsnak.datavalue && k.mainsnak.datavalue.value;
+          if(v) LOGO[sl] = 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(v.replace(/ /g, '_')) + '?width=320'; });
+      }catch(e){}
     }
+    Object.keys(pg).forEach(sl => { const p = pg[sl]; if(!LOGO[sl] && p.thumbnail && LOGOISH.test((p.pageimage || '') + ' ' + p.thumbnail.source)) LOGO[sl] = p.thumbnail.source; });
   }catch(e){}
+  // curated Commons logo (the Democrats' Wikipedia page image is a politician's photo)
+  if(want.indexOf('demokrati') >= 0) LOGO.demokrati = 'https://commons.wikimedia.org/wiki/Special:FilePath/Logo_of_the_Democrats_(Slovakia).svg?width=320';
 }
 const logoOf = s => LOGO[s] || null;
 async function loadPhotos(names){
   const need = names.filter(n => !(n in PHOTO)); if(!need.length) return;
-  try{
-    const r = await fx('https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&prop=pageimages&piprop=thumbnail&pithumbsize=240&redirects=1&titles=' + encodeURIComponent(need.join('|')));
+  need.forEach(n => PHOTO[n] = null);
+  const grab = async (host, list) => {
+    const r = await fx('https://' + host + '/w/api.php?action=query&format=json&formatversion=2&origin=*&prop=pageimages&piprop=thumbnail&pithumbsize=240&pilicense=any&redirects=1&titles=' + encodeURIComponent(list.join('|')));
     const j = await r.json(), q = j.query || {}, norm = {}, red = {}, by = {};
     (q.normalized||[]).forEach(x => norm[x.from] = x.to); (q.redirects||[]).forEach(x => red[x.from] = x.to); (q.pages||[]).forEach(p => by[p.title] = p);
-    need.forEach(n => { let t = norm[n] || n; t = red[t] || t; const p = by[t]; PHOTO[n] = p && p.thumbnail ? p.thumbnail.source : null; });
-  }catch(e){ need.forEach(n => PHOTO[n] = null); }
+    list.forEach(n => { let t = norm[n] || n; t = red[t] || t; const p = by[t]; if(p && p.thumbnail) PHOTO[n] = p.thumbnail.source; });
+  };
+  try{ await grab('en.wikipedia.org', need); }catch(e){}
+  // no English page image (e.g. the KDH leader): Slovak Wikipedia, then the Wikidata portrait (P18)
+  let miss = need.filter(n => !PHOTO[n]);
+  if(miss.length){ try{ await grab('sk.wikipedia.org', miss); }catch(e){} miss = need.filter(n => !PHOTO[n]); }
+  for(const n of miss){
+    try{
+      const s = await (await fx('https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&origin=*&type=item&limit=5&language=sk&uselang=en&search=' + encodeURIComponent(n))).json();
+      const ids = (s.search || []).filter(x => /politic|slovak|slovensk|chairman|predseda/i.test(x.description || '')).map(x => x.id).slice(0, 3); if(!ids.length) continue;
+      const w = await (await fx('https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&origin=*&props=claims&ids=' + ids.join('|'))).json();
+      for(const id of ids){ const c = ((w.entities||{})[id]||{}).claims || {}; const v = c.P18 && c.P18[0] && c.P18[0].mainsnak && c.P18[0].mainsnak.datavalue && c.P18[0].mainsnak.datavalue.value; if(v){ PHOTO[n] = 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(v.replace(/ /g, '_')) + '?width=240'; break; } }
+    }catch(e){}
+  }
 }
 let lastPaint = null;
 function paintPolls(avg, prev, meta){
