@@ -91,6 +91,7 @@ async function loadLogos(slugs){
           if(v) LOGO[sl] = 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(v.replace(/ /g, '_')) + '?width=320'; });
       }catch(e){}
     }
+    ['smer_sd', 'ps', 'ps_demokrati'].forEach(sl => { const p = pg[sl]; if(p && p.thumbnail) LOGO[sl] = p.thumbnail.source; });   // Smer/PS: keep the classic page-image logos
     Object.keys(pg).forEach(sl => { const p = pg[sl]; if(!LOGO[sl] && p.thumbnail && LOGOISH.test((p.pageimage || '') + ' ' + p.thumbnail.source)) LOGO[sl] = p.thumbnail.source; });
   }catch(e){}
   // curated Commons logo (the Democrats' Wikipedia page image is a politician's photo)
